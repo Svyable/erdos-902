@@ -1,0 +1,1 @@
+{"challenge_module": "Challenge", "definition_names": ["Digraph.IsTournament", "Erdos902.HasPropertyS", "Erdos902.f"], "enable_nanoda": true, "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"], "solution_module": "Solution", "theorem_names": ["Erdos902.erdos_902.variants.f_two"]}
