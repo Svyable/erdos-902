@@ -49,3 +49,8 @@ lake build
 python3 scripts/check-statements.py   # also under python3 -O
 lake env lean Solution.lean           # axiom audit line
 ```
+
+## License
+
+Apache License 2.0 — see `LICENSE`. Attribution and license scope
+for copied/ported material: see `NOTICE.md`.
