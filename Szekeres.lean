@@ -58,15 +58,18 @@ theorem szekeres_multiplicity {V : Type*} [Fintype V] {G : Digraph V}
     (by omega : 0 < n+1+t) step n ∅ (by simp)
   simpa [witnesses] using bound
 
+private theorem one_witness {V : Type*} [Fintype V] {G : Digraph V}
+    {n : ℕ} (hs : HasPropertyS G n) (F : Finset V) (hF : F.card = n) :
+    1 ≤ (witnesses G F).card := by
+  obtain ⟨x,_,hx⟩ := hs F hF
+  exact card_pos.mpr ⟨x,mem_filter.mpr ⟨mem_univ _,hx⟩⟩
+
 theorem szekeres_finite (n : ℕ) : (n+3) * 2^n - 1 ≤ f (n+1) := by
   obtain ⟨m,hm,hG⟩ := tournament_exists (n+1)
   refine le_csInf ⟨m,hm,hG⟩ ?_
   rintro k ⟨hk,G,ht,hs⟩
-  have one (F : Finset (Fin k)) (hF : F.card = n+1) : 1 ≤ (witnesses G F).card := by
-    obtain ⟨x,_,hx⟩ := hs F hF
-    exact card_pos.mpr ⟨x,mem_filter.mpr ⟨mem_univ _,hx⟩⟩
   have b := szekeres_multiplicity ht (by simpa using hk : n+1 ≤ Fintype.card (Fin k))
-    (by decide : 0 < 1) one
+    (by decide : 0 < 1) (one_witness hs)
   rw [Fintype.card_fin] at b
   change (n+3) * 2^n ≤ k + 1 at b
   omega
