@@ -32,12 +32,22 @@ def main():
             for n, t in enumerate(low):
                 if t == 0:
                     break
+                if n and order + 1 < (n + t + 1) * 2 ** (n - 1):
+                    raise ValueError(("Szekeres", order, orientation, low, n))
                 for size in range(n):
+                    if low[size] < n + t:
+                        raise ValueError(("fresh", order, orientation, low, n, size))
                     bound = (t + 1) * 2 ** (n - size) - 1
                     if low[size] < bound:
                         raise ValueError((order, orientation, low, size, n))
                     comparisons += 1
                     equalities += low[size] == bound
+    residues = {i * i % 19 for i in range(1, 19)}
+    triples = list(combinations(range(19), 3))
+    if min(sum(all((x-y) % 19 in residues for x in triple)
+               for y in range(19)) for triple in triples) != 1:
+        raise ValueError("Paley tournament failed")
+    print(len(triples), "triples in the 19-vertex tournament")
     counts = total, comparisons, equalities
     if counts != (33867, 27362, 26):
         raise ValueError(counts)

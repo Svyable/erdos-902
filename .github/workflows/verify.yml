@@ -24,18 +24,22 @@ jobs:
       - name: Axiom audit (standard axioms only)
         run: |
           lake env lean Solution.lean > /tmp/axioms.txt 2>&1
+          lake env lean Szekeres.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           cat /tmp/axioms.txt
           python3 - <<'PY'
           import pathlib, re
           log = pathlib.Path("/tmp/axioms.txt").read_text()
           reports = dict(re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log))
           for suffix in ("erdos_902.variants.f_two", "witness_amplification", "tournament_lower",
-                         "tournament_exists", "erdos_902.variants.erdos_lower"):
+                         "tournament_exists", "erdos_902.variants.erdos_lower",
+                         "fresh_witnesses", "szekeres_multiplicity", "szekeres_finite",
+                         "erdos_902.variants.szekeres_lower", "nineteen_mem",
+                         "erdos_902.variants.szekeres_f_three"):
               name = "Erdos902." + suffix
               if name not in reports:
                   raise SystemExit("Missing report for " + name)
               extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
               if extra:
                   raise SystemExit(f"{name} has unexpected axioms {extra}")
-          print("All five declarations passed")
+          print("All eleven declarations passed")
           PY
