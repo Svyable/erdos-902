@@ -25,6 +25,8 @@ jobs:
         run: |
           lake env lean Solution.lean > /tmp/axioms.txt 2>&1
           lake env lean Szekeres.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean Capacity.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          python3 -O scripts/check-capacity.py
           cat /tmp/axioms.txt
           python3 - <<'PY'
           import pathlib, re
@@ -34,12 +36,12 @@ jobs:
                          "tournament_exists", "erdos_902.variants.erdos_lower",
                          "fresh_witnesses", "szekeres_multiplicity", "szekeres_finite",
                          "erdos_902.variants.szekeres_lower", "nineteen_mem",
-                         "erdos_902.variants.szekeres_f_three"):
+                         "erdos_902.variants.szekeres_f_three", "witness_capacity"):
               name = "Erdos902." + suffix
               if name not in reports:
                   raise SystemExit("Missing report for " + name)
               extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
               if extra:
                   raise SystemExit(f"{name} has unexpected axioms {extra}")
-          print("All eleven declarations passed")
+          print("All twelve declarations passed")
           PY
