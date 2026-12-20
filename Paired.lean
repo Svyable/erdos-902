@@ -1,7 +1,6 @@
 import Pool
 import Szekeres
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Push
 
 /-!
 # Pairing opposite extension levels
@@ -96,24 +95,23 @@ private lemma paired_chain (h k : ℕ) (hk : 2*k+4 ≤ h) (c : ℕ → ℕ)
         _ ≤ h * ((x*h*y)*c j) := Nat.mul_le_mul_left _ chain
         _ = _ := by ring
 
-/-- Every tournament with at least h common dominators at level s+1
-beats the doubling lower bound by k·2^s. The neighborhood size is eliminated. -/
+variable {V : Type*} [Fintype V] {G : Digraph V}
+
 set_option maxHeartbeats 1500000 in
-theorem paired_bound (ht : G.IsTournament) {s h k : ℕ}
+/-- A small neighborhood already forces a global bound. -/
+theorem small_pool (ht : G.IsTournament) {s h k : ℕ}
     (hn : s+1 ≤ Fintype.card V) (H : Level G (s+1) h)
-    (hs : 2*k+2 ≤ s) (hk : 2*k+4 ≤ h) :
-    (2*h+k+2)*2^s ≤ Fintype.card V + 1 := by
+    (hs : 2*k+2 ≤ s) (hk : 2*k+4 ≤ h)
+    (large : ¬ Level G s (2*h+k+1)) :
+    (2*(h+(k+1)))*2^s ≤ Fintype.card V := by
   let P := 2*h+k
-  by_cases large : Level G s (P+1)
-  · have b := witness_amplification ht (by omega : s ≤ Fintype.card V)
-      (Nat.succ_pos P) large s ∅ (by simp)
-    simpa [witnesses,P] using b
   unfold Level at large
-  push Not at large
-  obtain ⟨A,ha,small⟩ := large
+  obtain ⟨A,ha'⟩ := not_forall.mp large
+  have ha : A.card = s := by by_contra h'; exact ha' (fun he => False.elim (h' he))
+  have small : ¬ (2*h+k+1 ≤ (witnesses G A).card) := fun h' => ha' (fun _ => h')
   let R := witnesses G A
   let p := R.card
-  have hp : p ≤ P := by change (witnesses G A).card ≤ P; omega
+  have hp : p ≤ P := Nat.le_of_lt_succ (Nat.lt_of_not_ge small)
   have lo : 2*h+1 ≤ p := by
     have b := witness_amplification ht hn (by omega : 0 < h) H 1 A (by omega)
     rw [pow_one] at b
@@ -138,8 +136,8 @@ theorem paired_bound (ht : G.IsTournament) {s h k : ℕ}
       Nat.le_of_mul_le_mul_left (b.trans (Nat.mul_le_mul_right _ (Nat.sub_le _ _)))
         (by omega : 0 < p-j)
     have lift := Nat.mul_le_mul_left (P-p) cm
-    rw [show h+(h+k-j) = (p-j)+(P-p) by unfold P at hp ⊢; omega,
-        show h+k-j = (p-j-h)+(P-p) by unfold P at hp ⊢; omega, Nat.add_mul, Nat.add_mul]
+    rw [show h+(h+k-j) = (p-j)+(P-p) by dsimp [P] at hp ⊢; omega,
+        show h+k-j = (p-j-h)+(P-p) by dsimp [P] at hp ⊢; omega, Nat.add_mul, Nat.add_mul]
     exact Nat.add_le_add b lift
   have top : h*2^(s-(2*k+2)) ≤ c (2*k+3) := by
     obtain ⟨U,sub,hu,eq⟩ := mins (2*k+3) (by omega)
@@ -168,25 +166,52 @@ theorem paired_bound (ht : G.IsTournament) {s h k : ℕ}
       _ ≤ _ := Nat.mul_le_mul_left _ top
       _ ≤ _ := b
       _ ≤ _ := Nat.mul_le_mul_left h bot
-  exact (Nat.mul_le_mul_right _ (by omega : 2*h+k+2 ≤ 2*(h+(k+1)))).trans
-    (big.trans (Nat.le_succ _))
+  exact big
+
+/-- Repeat the alternative on the next level whenever the pool is large.
+The bound holds for every order and eliminates the size of the chosen pool. -/
+theorem paired_bound (ht : G.IsTournament) {s h : ℕ}
+    (hn : s+1 ≤ Fintype.card V) (H : Level G (s+1) h) (hh : s+2 ≤ h) :
+    (2*h+s-2)*2^s ≤ Fintype.card V + 1 := by
+  induction s generalizing h with
+  | zero =>
+    have b := witness_amplification ht hn (by omega : 0 < h) H 1 ∅ (by simp)
+    simp [witnesses] at b
+    rw [pow_zero,Nat.mul_one]
+    omega
+  | succ s ih =>
+    by_cases low : s+1 ≤ 4
+    · have b := witness_amplification ht hn (by omega : 0 < h) H (s+1) ∅ (by simp)
+      rw [show (witnesses G ∅).card = Fintype.card V by simp [witnesses]] at b
+      rw [pow_succ 2 (s+1), Nat.mul_comm (2^(s+1)) 2, ← Nat.mul_assoc] at b
+      exact (Nat.mul_le_mul_right _ (by omega : 2*h+(s+1)-2 ≤ (h+1)*2)).trans b
+    let k := (s-1)/2
+    by_cases large : Level G (s+1) (2*h+k+1)
+    · have b := ih (h := 2*h+k+1) (by omega) large (by omega)
+      rw [pow_succ, Nat.mul_comm (2^s) 2, ← Nat.mul_assoc]
+      exact (Nat.mul_le_mul_right _ (by dsimp [k]; omega :
+        (2*h+(s+1)-2)*2 ≤ 2*(2*h+k+1)+s-2)).trans b
+    · have b := small_pool ht hn H (by dsimp [k]; omega : 2*k+2 ≤ s+1)
+        (by dsimp [k]; omega) large
+      exact (Nat.mul_le_mul_right _ (by dsimp [k]; omega :
+        2*h+(s+1)-2 ≤ 2*(h+(k+1)))).trans (b.trans (Nat.le_succ _))
 
 /-- A uniform improvement for arbitrary positive multiplicity. -/
-theorem multiplicity_bound (ht : G.IsTournament) {s t k : ℕ}
+theorem multiplicity_bound (ht : G.IsTournament) {s t : ℕ}
     (hn : s+2 ≤ Fintype.card V) (pos : 0 < t)
-    (H : Level G (s+2) t) (hs : 2*k+2 ≤ s) :
-    (2 * max (s+2+t) (2*t+1) + k + 2) * 2^s ≤ Fintype.card V + 1 := by
+    (H : Level G (s+2) t) :
+    (2 * max (s+2+t) (2*t+1) + s - 2) * 2^s ≤ Fintype.card V + 1 := by
   have next : Level G (s+1) (max (s+2+t) (2*t+1)) := by
     intro A ha
     refine max_le (fresh_witnesses ht hn pos H A (by omega)) ?_
     have b := witness_amplification ht hn pos H 1 A (by omega)
     rw [pow_one] at b
     omega
-  exact paired_bound ht (by omega) next hs (by omega)
+  exact paired_bound ht (by omega) next (by omega)
 
 /-- FC's f, specialized to multiplicity one. -/
-theorem paired_f (s k : ℕ) (hs : 2*k+2 ≤ s) :
-    (2*s+k+8)*2^s - 1 ≤ f (s+2) := by
+theorem paired_f (s : ℕ) :
+    (3*s+4)*2^s - 1 ≤ f (s+2) := by
   obtain ⟨m,hm,hG⟩ := tournament_exists (s+2)
   refine le_csInf ⟨m,hm,hG⟩ ?_
   rintro l ⟨hl,G,ht,hS⟩
@@ -196,8 +221,8 @@ theorem paired_f (s k : ℕ) (hs : 2*k+2 ≤ s) :
     obtain ⟨x,_,hx⟩ := hh F hF
     exact card_pos.mpr ⟨x,mem_filter.mpr ⟨mem_univ _,hx⟩⟩
   have b := multiplicity_bound ht (by simpa using hl : s+2 ≤ Fintype.card (Fin l))
-    (by decide : 0 < 1) (one hS) hs
-  rw [Fintype.card_fin,show 2*max (s+2+1) (2*1+1)+k+2 = 2*s+k+8 by omega] at b
+    (by decide : 0 < 1) (one hS)
+  rw [Fintype.card_fin,show 2*max (s+2+1) (2*1+1)+s-2 = 3*s+4 by omega] at b
   exact Nat.sub_le_of_le_add b
 
 end Erdos902
