@@ -231,7 +231,8 @@ private theorem local_degree {V : Type*} (G : Digraph V) (hG : G.IsTournament)
       by_cases h' : G.Adj a x <;> simp [f,h,h']
     rw [sum_congr rfl one, sum_const, card_erase_of_mem ha]
     simp [f,hG.1]
-  rw [sum_congr rfl row, sum_const, smul_eq_mul, ← Nat.mul_add] at both
+  rw [sum_congr rfl row, sum_const, show D.card • (D.card - 1) = D.card * (D.card - 1) by simp,
+    ← Nat.mul_add] at both
   have := Nat.le_of_mul_le_mul_left both (card_pos.mpr hne)
   have := card_pos.mpr hne
   omega
