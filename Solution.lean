@@ -24,6 +24,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -286,3 +289,71 @@ end Erdos902
 
 #print axioms Erdos902.witness_amplification
 #print axioms Erdos902.tournament_lower
+
+namespace Erdos902
+open Finset
+open scoped Classical
+
+/-- A finite construction by labels and lists. Each vertex names at most n labels.
+A fresh label and the list of all target labels force all requested edges. -/
+theorem tournament_exists (n : ℕ) :
+    ∃ m : ℕ, n ≤ m ∧ ∃ G : Digraph (Fin m), G.IsTournament ∧ HasPropertyS G n := by
+  let L := Fin (n*n+1)
+  let V := L × {s : Finset L // s.card ≤ n}
+  let m := Fintype.card V
+  let e : Fin m ≃ V := (Fintype.equivFin V).symm
+  let label (x : Fin m) : L := (e x).1
+  let names (x : Fin m) : Finset L := (e x).2.val
+  let forced (x y : Fin m) : Prop := label y ∈ names x ∧ label x ∉ names y
+  let G : Digraph (Fin m) := ⟨fun x y => forced x y ∨ (¬ forced y x ∧ x < y)⟩
+  have loop (x : Fin m) : ¬ G.Adj x x := by
+    change ¬ (forced x x ∨ (¬ forced x x ∧ x < x))
+    simp [forced]
+  refine ⟨m, ?_, G, ⟨loop, ?_⟩, ?_⟩
+  · let emb (l : L) : V := (l, ⟨∅, by simp⟩)
+    have hinj : Function.Injective emb := fun _ _ h => congrArg Prod.fst h
+    have h := Fintype.card_le_of_injective emb hinj
+    rw [show Fintype.card L = n*n+1 from Fintype.card_fin _] at h
+    change n ≤ Fintype.card V
+    exact le_trans (by nlinarith : n ≤ n*n+1) h
+  · intro x y hxy
+    change (forced x y ∨ (¬ forced y x ∧ x < y)) ↔
+      ¬ (forced y x ∨ (¬ forced x y ∧ y < x))
+    by_cases h : forced x y
+    · have h' : ¬ forced y x := fun h' => h.2 h'.1
+      simp [h,h']
+    by_cases h' : forced y x
+    · simp [h,h']
+    rcases lt_or_gt_of_ne hxy with lt | gt
+    · simp [h,h',lt,not_lt_of_ge lt.le]
+    · simp [h,h',gt,not_lt_of_ge gt.le]
+  · intro E hE
+    have small : (E.biUnion names).card < (univ : Finset L).card := by
+      calc
+        _ ≤ ∑ y ∈ E, (names y).card := card_biUnion_le
+        _ ≤ ∑ _y ∈ E, n := sum_le_sum fun y _ => (e y).2.property
+        _ = n*n := by simp [hE]
+        _ < _ := by simp [L]
+    obtain ⟨l,_,hl⟩ := exists_mem_notMem_of_card_lt_card small
+    let v : V := (l, ⟨E.image label, card_image_le.trans hE.le⟩)
+    let x := e.symm v
+    have ex : e x = v := e.apply_symm_apply v
+    have beats (y : Fin m) (hy : y ∈ E) : G.Adj x y := by
+      have hx : label x = l := congrArg Prod.fst ex
+      have hn : names x = E.image label := congrArg (fun z : V => z.2.val) ex
+      apply Or.inl
+      unfold forced
+      rw [hx, hn]
+      exact ⟨mem_image_of_mem label hy, fun h => hl (mem_biUnion.mpr ⟨y,hy,h⟩)⟩
+    exact ⟨x,fun hx => loop x (beats x hx),beats⟩
+
+/-- Exact FC lower bound. The construction rules out the empty infimum. -/
+theorem erdos_902.variants.erdos_lower (n : ℕ) : 2 ^ (n + 1) - 1 ≤ f n := by
+  obtain ⟨m,hm,hG⟩ := tournament_exists n
+  refine le_csInf ⟨m,hm,hG⟩ ?_
+  rintro k ⟨hk,G,ht,hs⟩
+  simpa using tournament_lower ht (by simpa using hk : n ≤ Fintype.card (Fin k)) hs
+
+end Erdos902
+#print axioms Erdos902.tournament_exists
+#print axioms Erdos902.erdos_902.variants.erdos_lower

@@ -14,7 +14,9 @@ jobs:
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Statement / falsifier checks
-        run: python3 scripts/check-statements.py
+        run: |
+          python3 scripts/check-statements.py
+          python3 -O scripts/check-multiplicity.py
       - name: Fetch Mathlib cache
         run: lake exe cache get
       - name: Build Challenge and Solution
@@ -23,4 +25,17 @@ jobs:
         run: |
           lake env lean Solution.lean > /tmp/axioms.txt 2>&1
           cat /tmp/axioms.txt
-          grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" /tmp/axioms.txt
+          python3 - <<'PY'
+          import pathlib, re
+          log = pathlib.Path("/tmp/axioms.txt").read_text()
+          reports = dict(re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log))
+          for suffix in ("erdos_902.variants.f_two", "witness_amplification", "tournament_lower",
+                         "tournament_exists", "erdos_902.variants.erdos_lower"):
+              name = "Erdos902." + suffix
+              if name not in reports:
+                  raise SystemExit("Missing report for " + name)
+              extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
+              if extra:
+                  raise SystemExit(f"{name} has unexpected axioms {extra}")
+          print("All five declarations passed")
+          PY
