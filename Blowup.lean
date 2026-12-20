@@ -8,6 +8,10 @@ namespace Erdos902
 open Finset
 open scoped Classical
 
+private theorem witness_of_beats {V : Type*} [Fintype V] {G : Digraph V}
+    {E : Finset V} {x : V} (h : ∀ y ∈ E, G.Adj x y) : x ∈ witnesses G E :=
+  mem_filter.mpr ⟨mem_univ _,h⟩
+
 private theorem blowup {V : Type*} [Fintype V] {G : Digraph V}
     (ht : G.IsTournament) {n : ℕ} (hn : n ≤ Fintype.card V)
     (hs : HasPropertyS G n) (t : ℕ) :
@@ -34,7 +38,7 @@ private theorem blowup {V : Type*} [Fintype V] {G : Digraph V}
     have sub : univ.map emb ⊆ witnesses H E := by
       intro z hz
       obtain ⟨i,_,rfl⟩ := mem_map.mp hz
-      refine mem_filter.mpr ⟨mem_univ _,?_⟩
+      apply witness_of_beats
       intro y hy
       exact Or.inl (hx _ (hF (mem_image_of_mem Prod.fst hy)))
     simpa using card_le_card sub
