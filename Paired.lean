@@ -76,7 +76,9 @@ private lemma paired_chain (h k : ℕ) (hk : 2*k+4 ≤ h) (c : ℕ → ℕ)
         have op := opposite (h := h) (x := x) (y := y) (by unfold x y; omega)
         have gain : h*(h+(l+2)/2) ≤ (h+1)*(h+l/2) := by
           rw [show (l+2)/2 = l/2+1 by omega]
-          nlinarith
+          calc
+            _ ≤ h*(h+(l/2+1)) + l/2 := Nat.le_add_right _ _
+            _ = _ := by ring
         calc
           _ = (2^l*4*(x*y))*(h*(h+(l+2)/2)) := by rw [pow_add]; ring
           _ ≤ (2^l*4*(x*y))*((h+1)*(h+l/2)) := Nat.mul_le_mul_left _ gain
@@ -181,7 +183,7 @@ theorem paired_bound (ht : G.IsTournament) {s h : ℕ}
     omega
   | succ s ih =>
     by_cases low : s+1 ≤ 4
-    · have b := witness_amplification ht hn (by omega : 0 < h) H (s+1) ∅ (by simp)
+    · have b := witness_amplification ht hn (by omega : 0 < h) H (s+1+1) ∅ (by simp)
       rw [show (witnesses G ∅).card = Fintype.card V by simp [witnesses]] at b
       rw [pow_succ 2 (s+1), Nat.mul_comm (2^(s+1)) 2, ← Nat.mul_assoc] at b
       exact (Nat.mul_le_mul_right _ (by omega : 2*h+(s+1)-2 ≤ (h+1)*2)).trans b
@@ -215,7 +217,7 @@ theorem paired_f (s : ℕ) :
   obtain ⟨m,hm,hG⟩ := tournament_exists (s+2)
   refine le_csInf ⟨m,hm,hG⟩ ?_
   rintro l ⟨hl,G,ht,hS⟩
-  have one {W : Type*} [Fintype W] {T : Digraph W}
+  have one {W : Type} [Fintype W] {T : Digraph W}
       (hh : HasPropertyS T (s+2)) : Level T (s+2) 1 := by
     intro F hF
     obtain ⟨x,_,hx⟩ := hh F hF

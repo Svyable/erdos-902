@@ -518,4 +518,52 @@ theorem lower_13 : 78584 ≤ f 13 := by
 
 #print axioms Erdos902.lower_13
 
+
+/- A finite multiplicity bound without any prescribed neighborhood. -/
+set_option maxHeartbeats 2000000 in
+theorem multi_7_5 (ht : G.IsTournament) (hn : 7 ≤ Fintype.card V)
+    (l7 : Level G 7 5) : 1050 ≤ Fintype.card V := by
+  by_contra bad
+  have a6_7 : Round G 6 13 7 5 := start ht l7 (by decide)
+  have a6_6 : Round G 6 13 6 18 := descend ht l7 (by omega) a6_7 (by decide)
+  have a6_5 : Round G 6 13 5 48 := descend ht l7 (by omega) a6_6 (by decide)
+  have a6_4 : Round G 6 13 4 108 := descend ht l7 (by omega) a6_5 (by decide)
+  have a6_3 : Round G 6 13 3 216 := descend ht l7 (by omega) a6_4 (by decide)
+  have a6_2 : Round G 6 13 2 396 := descend ht l7 (by omega) a6_3 (by decide)
+  have a6_1 : Round G 6 13 1 680 := descend ht l7 (by omega) a6_2 (by decide)
+  have a6_0 : Round G 6 13 0 1107 := descend ht l7 (by omega) a6_1 (by decide)
+  have l6 : Level G 6 14 := exclude a6_0 (by omega)
+  have a5_6 : Round G 5 30 6 14 := start ht l6 (by decide)
+  have a5_5 : Round G 5 30 5 32 := descend ht l6 (by omega) a5_6 (by decide)
+  have a5_4 : Round G 5 30 4 70 := descend ht l6 (by omega) a5_5 (by decide)
+  have a5_3 : Round G 5 30 3 146 := descend ht l6 (by omega) a5_4 (by decide)
+  have a5_2 : Round G 5 30 2 292 := descend ht l6 (by omega) a5_3 (by decide)
+  have a5_1 : Round G 5 30 1 566 := descend ht l6 (by omega) a5_2 (by decide)
+  have a5_0 : Round G 5 30 0 1064 := descend ht l6 (by omega) a5_1 (by decide)
+  have l5 : Level G 5 31 := exclude a5_0 (by omega)
+  have a4_5 : Round G 4 63 5 31 := start ht l5 (by decide)
+  have a4_4 : Round G 4 63 4 66 := descend ht l5 (by omega) a4_5 (by decide)
+  have a4_3 : Round G 4 63 3 137 := descend ht l5 (by omega) a4_4 (by decide)
+  have a4_2 : Round G 4 63 2 279 := descend ht l5 (by omega) a4_3 (by decide)
+  have a4_1 : Round G 4 63 1 559 := descend ht l5 (by omega) a4_2 (by decide)
+  have a4_0 : Round G 4 63 0 1103 := descend ht l5 (by omega) a4_1 (by decide)
+  have l4 : Level G 4 64 := exclude a4_0 (by omega)
+  have a3_4 : Round G 3 129 4 64 := start ht l4 (by decide)
+  have a3_3 : Round G 3 129 3 131 := descend ht l4 (by omega) a3_4 (by decide)
+  have a3_2 : Round G 3 129 2 265 := descend ht l4 (by omega) a3_3 (by decide)
+  have a3_1 : Round G 3 129 1 531 := descend ht l4 (by omega) a3_2 (by decide)
+  have a3_0 : Round G 3 129 0 1056 := descend ht l4 (by omega) a3_1 (by decide)
+  have l3 : Level G 3 130 := exclude a3_0 (by omega)
+  have a2_3 : Round G 2 261 3 130 := start ht l3 (by decide)
+  have a2_2 : Round G 2 261 2 262 := descend ht l3 (by omega) a2_3 (by decide)
+  have a2_1 : Round G 2 261 1 525 := descend ht l3 (by omega) a2_2 (by decide)
+  have a2_0 : Round G 2 261 0 1048 := descend ht l3 (by omega) a2_1 (by decide)
+  have l2 : Level G 2 262 := exclude a2_0 (by omega)
+  have b := witness_amplification ht (by omega : 2 ≤ Fintype.card V)
+    (by decide : 0 < 262) l2 2 ∅ (by simp)
+  simp [witnesses] at b
+  omega
+
+#print axioms Erdos902.multi_7_5
+
 end Erdos902
