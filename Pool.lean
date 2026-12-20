@@ -26,6 +26,7 @@ private lemma outside (ht : G.IsTournament) {A : Finset V} {x : V}
     (hx : x ∈ witnesses G A) : x ∉ A :=
   fun ha => ht.1 x ((mem_filter.mp hx).2 x ha)
 
+omit [Fintype V] in
 private lemma asymm_adj (ht : G.IsTournament) {x y : V} (h : G.Adj x y) : ¬ G.Adj y x := by
   have ne : x ≠ y := by
     intro he
