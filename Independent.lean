@@ -15,7 +15,8 @@ private lemma remainder_bounds {m : ℝ} (h : 1 < m) :
   constructor
   · refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left a p.le)
     norm_num [loLog,series,show m-(m-1) = 1 by ring,show m+(m-1) = 2*m-1 by ring]
-    <;> field_simp <;> ring
+    field_simp
+    ring
   · refine le_trans (mul_le_mul_of_nonneg_left b p.le) (le_of_eq ?_)
     have id : 1-(1/(2*m-1))^2 = 4*m*(m-1)/(2*m-1)^2 := by field_simp; ring
     have nz : 1-(1/(2*m-1))^2 ≠ 0 := by rw [id]; positivity
@@ -23,13 +24,13 @@ private lemma remainder_bounds {m : ℝ} (h : 1 < m) :
         2*(series v 1 + v^(2*1+1)/(1-v^2)) = 2*v/(1-v^2) := by
       norm_num [series]
       field_simp [hv]
-      <;> ring
+      ring
     unfold hiLog
     rw [show m-(m-1) = 1 by ring,show m+(m-1) = 2*m-1 by ring]
     change (m-1)*(2*(series (1/(2*m-1)) 1 + (1/(2*m-1))^(2*1+1)/(1-(1/(2*m-1))^2))) = _
     rw [aux _ nz,id]
     field_simp [q.ne']
-    <;> ring
+    ring
 
 private lemma half_loss {m k : ℝ} (hm : 1 < m) (hk : 1 < k)
     (budget : 0 ≤ 2*k*(2*k-1)+2*m*(2*k-1)*(2*k-m)-4*k*m) :
