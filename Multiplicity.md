@@ -37,3 +37,22 @@ for the multiplicity extension or the existence construction. It does
 not settle the asymptotic order of f. The repository's registered
 Challenge still concerns f(2) alone. The extension declarations are
 checked separately in CI and would need their own Comparator statements.
+
+## Counting inside and outside the common neighborhood
+
+Write p for the number of common dominators of any E of size less than n,
+and m for the order of the tournament. Count pairs (A,y) where A consists
+of n such dominators and y beats A. Then
+
+    t C(p,n) ≤ (m−p) C(p−t,n) + p C(p−t−1,n).
+
+At least t members of the pool beat y, by extending E together with y.
+When y is itself in the pool, it also misses itself. This last subtraction
+matters. With p=n+t the inequality gives m ≥ p + t C(p,n).
+For example, n=7 and t=5 at p=12 would force m ≥ 3972, much more than
+the global multiplicity bound of 831. This example is conditional on
+attaining the minimum p. No existence at that size is claimed.
+
+An independent check through six vertices gave 32,570 comparisons, with
+26 equalities. The version omitting the extra subtraction had no equalities
+in this sample. The incident-pair argument is elementary. Priority is unaudited.
