@@ -1,8 +1,16 @@
-# Erdős Problem 902, variant `f_two`: `f(2) = 7`
+# Erdős 902 — tournament lower bounds
 
-**Label: unconditional classical formalization — not new mathematics,
-not a novel resolution, not conditional, not a reduction.**
-Registry-formalization row only.
+[Odd.lean](Odd.lean) proves `Erdos902.schutte_lower` for ordinary tournaments.
+For all sufficiently large n,
+
+    f(n) ≥ (7715233 / 10000000) n 2^n.
+
+The proof uses the finite counting method of Vittal Mukunda and Zeel Patel,
+then keeps a quantitative correction at level nine. [Proof and attribution](Iterate.md)
+explain the coefficient, the remaining open question and how to replay it.
+The original registry package below concerns only f(2).
+
+## Original registry package for f(2)
 
 `f(n)` is the least number of vertices of a tournament with Schütte's
 property `S_n` (every `n`-set is dominated by a vertex outside it).
@@ -20,7 +28,7 @@ Mathlib `v4.33.1`:
 |---|---|---|
 | `Erdos902.erdos_902.variants.f_two` | `f 2 = 7` | Erdős 1963 [Er63c] |
 
-Not claimed: the main problem (open, estimate `f(n)`), `f_one`,
+Outside this registry package are the main problem (open, estimate `f(n)`), `f_one`,
 `erdos_lower` (`2^(n+1)-1 ≤ f n`), `erdos_upper`, `szekeres_f_three`,
 `szekeres_lower`.
 
@@ -41,7 +49,7 @@ No `sorry`, no `native_decide`, no custom axioms; `decide` only on
 concrete `Fin 7` facts. `#print axioms` gives exactly
 `[propext, Classical.choice, Quot.sound]`.
 
-## Verify
+## Verify the original registry package
 
 ```bash
 lake exe cache get

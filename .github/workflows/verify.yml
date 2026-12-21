@@ -41,11 +41,13 @@ jobs:
           if [ "$failed" -ne 0 ]; then cat /tmp/axioms.txt; exit 1; fi
           lake env lean -o .lake/build/lib/lean/Cuts.olean Cuts.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean -o .lake/build/lib/lean/Odd.olean Odd.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean ReplayBound.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Capacity.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Blowup.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           python3 -O scripts/check-pairs.py
           python3 -O scripts/check-variance.py
           python3 -O scripts/check-iterate.py
+          python3 -O scripts/check-chord.py
           python3 -O scripts/check-capacity.py
           cat /tmp/axioms.txt
           python3 - <<'PY'
