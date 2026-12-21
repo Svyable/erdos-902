@@ -40,5 +40,67 @@ theorem compatible_of_counts {x y z t u L : ℝ}
   exact le_trans (le_of_eq (by ring : z/x-(z-t)/(x-y) = (z/x-u)+(u-(z-t)/(x-y))))
     (add_le_add (linearize (by linarith : 0 < x) ha p) (linearize (by linarith : 0 < x-y) hb q))
 
+private lemma norm_ent {n : ℝ} (hn : 0 < n) (x y : ℝ) :
+    ent x y / n = ent (x/n) (y/n) := by
+  rw [← ent_scale x y n hn, mul_div_cancel_left₀ _ hn.ne']
+
+private lemma normalize {r n y z t u L : ℝ} (hn : 0 < n)
+    (hy : 0 ≤ y) (ht : 0 ≤ t) (hnt : n ≤ y-t)
+    (hu : 0 ≤ u) (hun : u ≤ n) (huz : u ≤ z-t) (hr : n-u ≤ r-y-(z-t))
+    (one : ent r n + ent y n ≤ L + ent z u + ent (r-z) (n-u) + ent (y-t) n)
+    (two : ent r n ≤ L + ent (z-t) u + ent (r-y-(z-t)) (n-u)) :
+    Compatible (r/n) (y/n) (z/n) (t/n) (L/n) := by
+  have p := div_le_div_of_nonneg_right one hn.le
+  have q := div_le_div_of_nonneg_right two hn.le
+  have s := div_le_div_of_nonneg_right hr hn.le
+  have f := div_le_div_of_nonneg_right huz hn.le
+  have g := div_le_div_of_nonneg_right hnt hn.le
+  simp only [add_div, norm_ent hn, sub_div, div_self hn.ne'] at p q s f g
+  exact compatible_of_counts (div_nonneg hy hn.le) (div_nonneg ht hn.le) g
+    (div_nonneg hu hn.le) ((div_le_one hn).mpr hun) f s p q
+
+set_option maxHeartbeats 1200000 in
+/-- Normalized finite version of the two-predecessor obstruction. The
+same y,z,t work for every pair of positive tangent radii. -/
+theorem tournament_pressure {V : Type*} [Fintype V] {G : Digraph V}
+    (ht : G.IsTournament) {n b c : ℕ} (hn : 0 < n) (prop : HasPropertyS G n) (S : Finset V)
+    (hr : n ≤ (witnesses G S).card) (hb : n ≤ b)
+    (B : Level G (S.card+1) b) (C : Level G (S.card+2) c) :
+    let r := (witnesses G S).card
+    let x := (r : ℝ)/n
+    let L := (log (Fintype.card V : ℝ) + 11*room r)/n
+    ∃ y z t : ℝ, (b : ℝ)/n ≤ y ∧ (b : ℝ)/n ≤ z ∧ (c : ℝ)/n ≤ t ∧
+      y ≤ x ∧ z ≤ x ∧ t ≤ z ∧ 1 ≤ y-t ∧ 1 ≤ x-y ∧ Compatible x y z t L := by
+  intro r x L
+  obtain ⟨y,z,t,u,by',bz,ct,yr,zr,tz,un,uz,rest,nt,inside,p,q⟩ :=
+    tournament_entropy ht hn prop S hr hb B C
+  have hp : 0 < (n : ℝ) := by exact_mod_cast hn
+  have mono {i j : ℕ} (le : i ≤ j) : (i : ℝ)/n ≤ (j : ℝ)/n :=
+    div_le_div_of_nonneg_right (Nat.cast_le.mpr le) hp.le
+  have ty : t ≤ y := by omega
+  have xy : n ≤ r-y := by dsimp [r]; omega
+  have yt : (n : ℝ) ≤ (y : ℝ)-t := by
+    rw [← Nat.cast_sub ty]
+    exact_mod_cast nt
+  have xt : (n : ℝ) ≤ (r : ℝ)-y := by
+    rw [← Nat.cast_sub (show y ≤ r from yr)]
+    exact_mod_cast xy
+  refine ⟨(y : ℝ)/n,(z : ℝ)/n,(t : ℝ)/n,mono by',mono bz,mono ct,
+    mono yr,mono zr,mono tz,?_,?_,?_⟩
+  · rw [← sub_div]
+    exact (one_le_div hp).mpr yt
+  · unfold x
+    rw [← sub_div]
+    exact (one_le_div hp).mpr xt
+  rw [Nat.cast_sub zr,Nat.cast_sub un,Nat.cast_sub ty] at p
+  rw [Nat.cast_sub inside,Nat.cast_sub yr,Nat.cast_sub tz,Nat.cast_sub un] at q
+  apply normalize hp (Nat.cast_nonneg y) (Nat.cast_nonneg t) yt (Nat.cast_nonneg u)
+    (Nat.cast_le.mpr un) _ _ p q
+  · rw [← Nat.cast_sub tz]
+    exact_mod_cast uz
+  · rw [← Nat.cast_sub un, ← Nat.cast_sub tz, ← Nat.cast_sub yr, ← Nat.cast_sub inside]
+    exact_mod_cast rest
+
 end Erdos902
 #print axioms Erdos902.compatible_of_counts
+#print axioms Erdos902.tournament_pressure

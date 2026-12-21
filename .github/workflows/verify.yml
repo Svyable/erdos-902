@@ -52,12 +52,12 @@ jobs:
                          "fresh_witnesses", "szekeres_multiplicity", "szekeres_finite",
                          "erdos_902.variants.szekeres_lower", "nineteen_mem",
                          "erdos_902.variants.szekeres_f_three", "witness_capacity",
-                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "variance_small", "three_levels", "after_eight", "iterated_f", "transfer_f", "eventual_transfer", "strict_gain", "simultaneous_counts", "select_overlap", "tournament_overlap", "tournament_overlap_feasible", "choose_entropy", "ent_scale", "tournament_entropy", "corrected_concave", "marked_deficit", "compatible_of_counts", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
+                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "variance_small", "three_levels", "after_eight", "iterated_f", "transfer_f", "eventual_transfer", "strict_gain", "simultaneous_counts", "select_overlap", "tournament_overlap", "tournament_overlap_feasible", "choose_entropy", "ent_scale", "tournament_entropy", "corrected_concave", "marked_deficit", "compatible_of_counts", "tournament_pressure", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
               name = "Erdos902." + suffix
               if name not in reports:
                   raise SystemExit("Missing report for " + name)
               extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
               if extra:
                   raise SystemExit(f"{name} has unexpected axioms {extra}")
-          print("All 48 declarations passed")
+          print("All 49 declarations passed")
           PY
