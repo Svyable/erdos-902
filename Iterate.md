@@ -8,7 +8,7 @@ tournaments.
 ## Result and verification boundary
 
 The argument below gives a lower limit at least 0.7715233 for
-f(n)/(n 2^n), using the level-eight result in
+f(n)/(n 2^n), by formalizing and extending the level-eight argument in
 [Zeel Patel, *Two counts*, 15 December 2026](https://zeel-patel-math.vercel.app/overlap.pdf),
 p. 2. The improvement over 1975099/2560000 is 81/320000000.
 The order of growth remains open.
@@ -21,11 +21,52 @@ The order of growth remains open.
   bound here and falls short of the strongest paper bounds.
 * `tournament_overlap` proves the finite simultaneous counts from
   actual tournament hypotheses. It uses no asymptotics.
-* `eventual_transfer` proves the stronger conclusion from the explicit
-  eventual hypothesis `EighthProfile`. The implication is kernel checked.
-  The derivation of that hypothesis from finite counts by entropy and
-  passage to the limit is **not formalized**. It is the external mathematical
-  input, not a new Lean axiom. No independent acceptance is claimed.
+* [Odd.lean](Odd.lean) proves `eighth_profile` and then `schutte_lower`.
+  The final theorem has no profile, scalar-certificate or neighborhood premise.
+  It applies to the repository's FC-style `f`. It gives no explicit threshold
+  for “sufficiently large” and makes no claim of external acceptance.
+
+## How the finite counts imply the profile
+
+1. [Entropy.lean](Entropy.lean) bounds the error in log binomial coefficients
+   with the logarithm tangent inequality applied to successive factorials.
+   The same bound works at zero and at the full row. In a pool of size r
+   the two counts share a total allowance of 11(1+log(r+1)).
+2. [Deficit.lean](Deficit.lean) proves that binary entropy plus twice the
+   square of its argument is concave on the closed unit interval. Applied
+   to the marked and unmarked populations, this bounds the squared
+   deviation of the observed overlap from its expected value.
+3. [Pressure.lean](Pressure.lean) eliminates the shared marked count.
+   In units of n, the relevant difference is (z−t)/(x−y) − z/x. Both
+   estimates use the same y,z,t, for every pair of positive radii.
+4. [Steps.lean](Steps.lean) bounds the normalized logarithmic allowance
+   uniformly for r ≤ 200n. Every potentially violating pool is in this
+   range. This gives a direct induction on the seven levels, without
+   selecting convergent subsequences.
+5. [Rates.lean](Rates.lean) and [Cuts.lean](Cuts.lean) certify the four
+   ordinary steps using upper and lower logarithm series bounds.
+   [Odd.lean](Odd.lean) handles the other three by a supporting line
+   for the geometric term and a chord for F(y). Both endpoint tests
+   allow an excess of 10⁻¹⁰ above log 2. The first two right endpoints
+   are tightened to 2.571183 and 11.844412. Lean checks the rational
+   partial sums and the tails. The Python checks are independent diagnostics.
+
+## Replay
+
+From a checkout with the pinned toolchain, run the following commands.
+The final file restates the bound without using intermediate predicates.
+
+```bash
+set -e
+lake exe cache get
+lake build
+for module in Szekeres Pool Paired Variance Iterate Overlap Entropy Rates Deficit Pressure Steps Cuts Odd
+do
+  lake env lean -o ".lake/build/lib/lean/$module.olean" "$module.lean"
+done
+lake env lean ReplayBound.lean
+python3 -O scripts/check-chord.py
+```
 
 ## Proof of the improvement
 

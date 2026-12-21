@@ -234,12 +234,12 @@ theorem select_overlap (R : Finset V) (H : Finset V → Finset V) (n : ℕ)
 set_option maxHeartbeats 1600000 in
 /-- Simultaneous finite bounds using actual common predecessors. The
 intersection t and marked count u are shared by both inequalities. -/
-theorem tournament_overlap [Fintype V] {G : Digraph V} (ht : G.IsTournament)
+theorem tournament_overlap_feasible [Fintype V] {G : Digraph V} (ht : G.IsTournament)
     {n b c : ℕ} (hn : 0 < n) (prop : HasPropertyS G n) (S : Finset V)
     (hr : n ≤ (witnesses G S).card) (hb : n ≤ b)
     (B : Level G (S.card+1) b) (C : Level G (S.card+2) c) :
     let r := (witnesses G S).card
-    ∃ y z t u w : ℕ, b ≤ y ∧ b ≤ z ∧ c ≤ t ∧ y ≤ r ∧ z ≤ r ∧ t ≤ z ∧ 0 < w ∧
+    ∃ y z t u w : ℕ, b ≤ y ∧ b ≤ z ∧ c ≤ t ∧ y ≤ r ∧ z ≤ r ∧ t ≤ z ∧ u ≤ n ∧ z-t ≤ r-y ∧ 0 < w ∧
       r.choose n * y.choose n ≤ (r+1)^4 * w ∧
       w ≤ Fintype.card V * ((z.choose u * (r-z).choose (n-u)) * (y-t).choose n) ∧
       w ≤ Fintype.card V * (y.choose n * ((z-t).choose u * (r-y-(z-t)).choose (n-u))) := by
@@ -312,14 +312,37 @@ theorem tournament_overlap [Fintype V] {G : Digraph V} (ht : G.IsTournament)
       obtain ⟨q,_,rfl⟩ := mem_image.mp hx
       exact mem_image.mpr ⟨a (f q),mem_univ _,rfl⟩
     exact (card_le_card sub').trans (card_image_le.trans (card_le_univ _))
+  have feasible : z-t ≤ Rsize-y := by
+    have union : H U ∪ H W ⊆ R := union_subset p.first p.second
+    have l : (H U ∪ H W).card ≤ Rsize := card_le_card union
+    have e := card_union_add_card_inter (H U) (H W)
+    have h₁ : (H U).card = y := p.sizeP
+    have h₂ : (H W).card = z := p.sizeQ
+    have h₃ : (H U ∩ H W).card = t := p.both
+    omega
   exact ⟨y,z,t,u,E.card,(big U p.left p.sizeU).trans_eq p.sizeP,
     (big W sub p.sizeV).trans_eq p.sizeQ,(two.trans (card_le_card both)).trans_eq p.both,
     p.sizeP.symm.trans_le (card_le_card p.first),
     p.sizeQ.symm.trans_le (card_le_card p.second),
     p.both.symm.trans_le ((card_le_card (show H U ∩ H W ⊆ H W from inter_subset_right)).trans_eq p.sizeQ),
-    pos,low,simultaneous_counts R H E rows (cap Prod.fst) (cap Prod.snd)⟩
+    p.marked.symm.trans_le ((card_le_card (show U ∩ H W ⊆ U from inter_subset_left)).trans_eq p.sizeU),
+    feasible,pos,low,simultaneous_counts R H E rows (cap Prod.fst) (cap Prod.snd)⟩
+
+theorem tournament_overlap [Fintype V] {G : Digraph V} (ht : G.IsTournament)
+    {n b c : ℕ} (hn : 0 < n) (prop : HasPropertyS G n) (S : Finset V)
+    (hr : n ≤ (witnesses G S).card) (hb : n ≤ b)
+    (B : Level G (S.card+1) b) (C : Level G (S.card+2) c) :
+    let r := (witnesses G S).card
+    ∃ y z t u w : ℕ, b ≤ y ∧ b ≤ z ∧ c ≤ t ∧ y ≤ r ∧ z ≤ r ∧ t ≤ z ∧ 0 < w ∧
+      r.choose n * y.choose n ≤ (r+1)^4 * w ∧
+      w ≤ Fintype.card V * ((z.choose u * (r-z).choose (n-u)) * (y-t).choose n) ∧
+      w ≤ Fintype.card V * (y.choose n * ((z-t).choose u * (r-y-(z-t)).choose (n-u))) := by
+  obtain ⟨y,z,t,u,w,h₁,h₂,h₃,h₄,h₅,h₆,_,_,rest⟩ :=
+    tournament_overlap_feasible ht hn prop S hr hb B C
+  exact ⟨y,z,t,u,w,h₁,h₂,h₃,h₄,h₅,h₆,rest⟩
 
 end Erdos902
+#print axioms Erdos902.tournament_overlap_feasible
 #print axioms Erdos902.simultaneous_counts
 #print axioms Erdos902.select_overlap
 #print axioms Erdos902.tournament_overlap
