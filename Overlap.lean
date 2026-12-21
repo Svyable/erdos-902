@@ -3,6 +3,7 @@ import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Prod
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Choose
 
 /-! The two simultaneous counts on p. 3 of Zeel Patel's Two counts
 for Schütte's tournament problem (15 December 2026), before taking
@@ -238,7 +239,7 @@ theorem tournament_overlap [Fintype V] {G : Digraph V} (ht : G.IsTournament)
     (hr : n ≤ (witnesses G S).card) (hb : n ≤ b)
     (B : Level G (S.card+1) b) (C : Level G (S.card+2) c) :
     let r := (witnesses G S).card
-    ∃ y z t u w : ℕ, b ≤ y ∧ b ≤ z ∧ c ≤ t ∧ 0 < w ∧
+    ∃ y z t u w : ℕ, b ≤ y ∧ b ≤ z ∧ c ≤ t ∧ y ≤ r ∧ z ≤ r ∧ t ≤ z ∧ 0 < w ∧
       r.choose n * y.choose n ≤ (r+1)^4 * w ∧
       w ≤ Fintype.card V * ((z.choose u * (r-z).choose (n-u)) * (y-t).choose n) ∧
       w ≤ Fintype.card V * (y.choose n * ((z-t).choose u * (r-y-(z-t)).choose (n-u))) := by
@@ -303,7 +304,7 @@ theorem tournament_overlap [Fintype V] {G : Digraph V} (ht : G.IsTournament)
     intro x hx
     have h := (mem_filter.mp hx).2
     exact mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _,fun i hi => h i (mem_insert_of_mem hi)⟩,
-      mem_filter.mpr ⟨mem_univ _,fun i hi => h i (insert_subset_insert (subset_insert _ _) hi)⟩⟩
+      mem_filter.mpr ⟨mem_univ _,fun i hi => h i (insert_subset_insert (a W) (subset_insert (a U) S) hi)⟩⟩
   have cap (f : Finset V × Finset V → Finset V) :
       (E.image fun p => H (f p)).card ≤ Fintype.card V := by
     have sub' : (E.image fun p => H (f p)) ⊆ univ.image K := by
@@ -313,6 +314,9 @@ theorem tournament_overlap [Fintype V] {G : Digraph V} (ht : G.IsTournament)
     exact (card_le_card sub').trans (card_image_le.trans (card_le_univ _))
   exact ⟨y,z,t,u,E.card,(big U p.left p.sizeU).trans_eq p.sizeP,
     (big W sub p.sizeV).trans_eq p.sizeQ,(two.trans (card_le_card both)).trans_eq p.both,
+    p.sizeP.symm.trans_le (card_le_card p.first),
+    p.sizeQ.symm.trans_le (card_le_card p.second),
+    p.both.symm.trans_le ((card_le_card (show H U ∩ H W ⊆ H W from inter_subset_right)).trans_eq p.sizeQ),
     pos,low,simultaneous_counts R H E rows (cap Prod.fst) (cap Prod.snd)⟩
 
 end Erdos902
