@@ -83,12 +83,12 @@ private lemma variance_chain (h k m : ℕ) (hm : m ≤ h) (hh : 0 < h) (hk : 9*k
 variable {V : Type*} [Fintype V] {G : Digraph V}
 
 set_option maxHeartbeats 1500000 in
-private theorem variance_small (ht : G.IsTournament) {s h k : ℕ}
+theorem variance_small (ht : G.IsTournament) {s h k : ℕ}
     (hn : s+1 ≤ Fintype.card V) (H : Level G (s+1) h)
     (hh : s+1 ≤ h) (hk : 9*k ≤ 5*h)
     (budget : 46*h*(2*k+5)+3 ≤ 3*(s+1)^2+46*h*(s+1))
     (large : ¬ Level G s (2*h+k+1)) :
-    (h+(s+1))*2^(s+1) ≤ Fintype.card V := by
+    (h+(s+1))*2^(s+1) + (s+1) ≤ Fintype.card V := by
   let P := 2*h+k
   unfold Level at large
   obtain ⟨A,ha'⟩ := not_forall.mp large
@@ -107,32 +107,52 @@ private theorem variance_small (ht : G.IsTournament) {s h k : ℕ}
   have mins (j : ℕ) (hj : j ≤ p) : ∃ U ⊆ R, U.card = j ∧ (witnesses G U \ A).card = c j := by
     obtain ⟨U,hU,hu⟩ := exists_subset_card_eq (s := R) hj
     exact Nat.sInf_mem (show (counts j).Nonempty from ⟨_,U,hU,hu,rfl⟩)
+  -- Charge the whole initial intersection before lifting to the cutoff.
+  let d (j : ℕ) := c j - if j = 0 then 1 else 0
   have step (j : ℕ) (hj : j < s+1) :
-      (h+(h+k-j))*c (j+1) ≤ (h+k-j)*c j := by
+      (h+(h+k-j))*d (j+1) ≤ (h+k-j)*d j := by
+    rw [show d (j+1) = c (j+1) by simp [d]]
     obtain ⟨U,sub,hu,eq⟩ := mins j (by omega)
     have localNext : LocalCount G A (j+1) (c (j+1)) := by
       intro T hT he
       exact Nat.sInf_le (s := counts (j+1)) ⟨T,hT,he,rfl⟩
     have row := extension_count ht H ha localNext sub hu
     rw [eq] at row
-    have b : (p-j)*c (j+1) ≤ (p-j-h)*c j :=
-      (Nat.le_add_right _ _).trans row
-    have cm : c (j+1) ≤ c j :=
+    have b : (p-j)*c (j+1) ≤ (p-j-h)*d j := by
+      by_cases z : j = 0
+      · rw [z] at hu row ⊢
+        have allR : (witnesses G U \ A) ∩ witnesses G A = R := by
+          rw [card_eq_zero.mp hu]
+          refine Subset.antisymm inter_subset_right ?_
+          intro x hx
+          exact mem_inter.mpr ⟨mem_sdiff.mpr ⟨by simp [witnesses],
+            fun hxa => ht.1 x ((mem_filter.mp hx).2 x hxa)⟩, hx⟩
+        rw [allR] at row
+        change (p-0)*c (0+1)+p ≤ (p-0-h)*c 0 at row
+        rw [show d 0 = c 0 - 1 by simp [d], Nat.mul_sub, Nat.mul_one]
+        omega
+      · rw [show d j = c j by simp [d,z]]
+        exact (Nat.le_add_right _ _).trans row
+    have cm : c (j+1) ≤ d j :=
       Nat.le_of_mul_le_mul_left (b.trans (Nat.mul_le_mul_right _ (Nat.sub_le _ _)))
         (by omega : 0 < p-j)
     have lift := Nat.mul_le_mul_left (P-p) cm
     rw [show h+(h+k-j) = (p-j)+(P-p) by dsimp [P] at hp ⊢; omega,
         show h+k-j = (p-j-h)+(P-p) by dsimp [P] at hp ⊢; omega, Nat.add_mul, Nat.add_mul]
     exact Nat.add_le_add b lift
-  have top : h ≤ c (s+1) := by
+  have top : h ≤ d (s+1) := by
+    rw [show d (s+1) = c (s+1) by simp [d]]
     obtain ⟨U,sub,hu,eq⟩ := mins (s+1) (by omega)
     rw [← eq]
     exact H.localCount ht (by omega) A U sub hu
-  have bot : c 0 ≤ Fintype.card V := by
-    obtain ⟨U,_,_,eq⟩ := mins 0 (Nat.zero_le _)
-    rw [← eq]
-    exact card_le_univ _
-  exact (variance_chain h k (s+1) hh (by omega) hk budget c top step).trans bot
+  have bot : d 0 + (s+1) ≤ Fintype.card V := by
+    obtain ⟨U,_,hu,eq⟩ := mins 0 (Nat.zero_le _)
+    rw [show d 0 = c 0 - 1 by simp [d], ← eq, card_eq_zero.mp hu,
+      show witnesses G ∅ = univ by ext; simp [witnesses],
+      card_sdiff_of_subset (subset_univ A), card_univ, ha]
+    omega
+  exact (Nat.add_le_add_right (variance_chain h k (s+1) hh (by omega) hk budget d top step)
+    (s+1)).trans bot
 
 /-- Universal in the tournament. The numerical parameter k controls the split. -/
 theorem variance_bound (ht : G.IsTournament) {s h k : ℕ}
@@ -146,7 +166,7 @@ theorem variance_bound (ht : G.IsTournament) {s h k : ℕ}
   · have b := variance_small ht hn H hh (by omega : 9*k ≤ 5*h) budget large
     rw [show 2^(s+2) = 4*2^s by ring, ← Nat.mul_assoc] at b
     exact (Nat.mul_le_mul_right _ (by omega : 4*h+2*k+s ≤ (h+(s+2))*4)).trans
-      (b.trans (Nat.le_succ _))
+      ((Nat.le_add_right _ _).trans (b.trans (Nat.le_succ _)))
 
 /-- Explicit parameter for every positive witness multiplicity. -/
 theorem variance_multiple (ht : G.IsTournament) {s t : ℕ}
@@ -196,6 +216,7 @@ theorem variance_f (s : ℕ) (hs : 4 ≤ s) :
   exact Nat.sub_le_of_le_add b
 
 end Erdos902
+#print axioms Erdos902.variance_small
 #print axioms Erdos902.variance_multiple
 #print axioms Erdos902.variance_bound
 #print axioms Erdos902.variance_f
