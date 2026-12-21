@@ -58,6 +58,7 @@ jobs:
           python3 -O scripts/check-chord.py
           python3 -O scripts/check-ten.py
           python3 -O scripts/check-dual.py
+          python3 -O scripts/check-envelope.py
           python3 -O scripts/check-capacity.py
           cat /tmp/axioms.txt
           python3 - <<'PY'

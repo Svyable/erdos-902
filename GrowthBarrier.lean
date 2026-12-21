@@ -67,7 +67,9 @@ private lemma fits (i : ℕ) : Fits (envelope (i+2)) (envelope (i+1)) (envelope 
   | 2 =>
     refine ⟨2.565,?_,?_,?_,?_,?_,seed4⟩ <;> norm_num [envelope]
   | 3 =>
-    refine ⟨5.69,?_,?_,?_,?_,?_,seed5⟩ <;> norm_num [envelope]
+    refine ⟨5.69,?_,?_,?_,?_,?_,?_⟩
+    all_goals try solve | norm_num [envelope]
+    simpa [envelope] using seed5
   | 4 =>
     have h := independent_tail (show (24:ℝ) ≤ 24.45 by norm_num)
     refine ⟨24.45*(24.45/(2*24.45+1.15)),?_,?_,?_,?_,?_,?_⟩
