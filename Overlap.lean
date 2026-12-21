@@ -1,6 +1,8 @@
 import Pool
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Prod
+import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.Ring
 
 /-! The two simultaneous counts on p. 3 of Zeel Patel's Two counts
 for Schütte's tournament problem (15 December 2026), before taking
@@ -154,7 +156,7 @@ set_option maxHeartbeats 1200000 in
 theorem select_overlap (R : Finset V) (H : Finset V → Finset V) (n : ℕ)
     (pool : ∀ U ⊆ R, U.card = n → H U ⊆ R ∧ U ⊆ R \ H U)
     (hn : n ≤ R.card) (minsize : ∀ U ⊆ R, U.card = n → n ≤ (H U).card) :
-    ∃ y z t u (E : Finset (Finset V × Finset V)),
+    ∃ y z t u : ℕ, ∃ E : Finset (Finset V × Finset V),
       n ≤ y ∧ R.card.choose n * y.choose n ≤ (R.card+1)^4 * E.card ∧
       ∀ p ∈ E, OverlapRow R H n y z t u p := by
   let T := range (R.card+1)
