@@ -20,7 +20,7 @@ def Compatible (x y z t L : ℝ) : Prop :=
       ((x-y-1)*B/(2*(x-y)) + b^2)/(2*b)
 
 theorem compatible_of_counts {x y z t u L : ℝ}
-    (hy : 0 ≤ y) (ht : 0 ≤ t) (hnt : 1 ≤ y-t)
+    (_hy : 0 ≤ y) (ht : 0 ≤ t) (hnt : 1 ≤ y-t)
     (hu : 0 ≤ u) (hu1 : u ≤ 1) (huz : u ≤ z-t) (hr : 1-u ≤ x-y-(z-t))
     (one : ent x 1 + ent y 1 ≤ L + ent z u + ent (x-z) (1-u) + ent (y-t) 1)
     (two : ent x 1 ≤ L + ent (z-t) u + ent (x-y-(z-t)) (1-u)) :

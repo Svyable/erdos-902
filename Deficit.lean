@@ -16,7 +16,7 @@ theorem corrected_concave :
     have h := (hasDerivAt_binEntropy hx.1.ne' hx.2.ne).add
       (((hasDerivAt_id' x).pow 2).const_mul 2)
     apply HasDerivAt.hasDerivWithinAt
-    convert h using 1 <;> first | rfl | (norm_num <;> ring) | (funext z; rfl)
+    convert h using 1 <;> first | rfl | (norm_num; ring)
   · intro x hx
     rw [interior_Icc] at hx
     have l := ((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id' x)).log
@@ -24,7 +24,7 @@ theorem corrected_concave :
     have h := (l.sub ((hasDerivAt_id' x).log hx.1.ne')).add
       ((hasDerivAt_id' x).const_mul 4)
     apply HasDerivAt.hasDerivWithinAt
-    convert h using 1 <;> first | rfl | (norm_num <;> ring) | (funext z; rfl)
+    convert h using 1 <;> first | rfl | norm_num
   · intro x hx
     rw [interior_Icc] at hx
     have a := hx.1

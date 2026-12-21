@@ -93,7 +93,6 @@ lemma log_box {x y : ℝ} (h : y ≤ x) (hy : 0 < y) (n : ℕ) :
     | succ k ih => rw [Finset.sum_range_succ,ih,series]
   have l := sum_range_le_log_div p q n
   have u := log_div_le_sum_range_add p q n
-  push_cast at l u
   rw [s,e] at l u
   change 2 * series v n ≤ _ ∧ _ ≤ 2 * (series v n + v^(2*n+1)/(1-v^2))
   constructor <;> linarith only [l,u]
@@ -148,3 +147,38 @@ end Erdos902
 #print axioms Erdos902.gap4
 #print axioms Erdos902.gap6
 #print axioms Erdos902.gap8
+
+namespace Erdos902
+open Real Set
+
+private lemma mean_F {x y : ℝ} (hx : 1 ≤ x) (xy : x < y) :
+    ∃ w ∈ Ioo x y, slopeF w * (y-x) = F y - F x := by
+  obtain ⟨w,hw,h⟩ := exists_hasDerivAt_eq_slope F slopeF xy continuous_F.continuousOn
+    (fun _ h => deriv_F (hx.trans_lt h.1))
+  exact ⟨w,hw,(eq_div_iff (sub_pos.mpr xy).ne').mp h⟩
+
+lemma support_F {x y : ℝ} (hx : 1 < x) (hy : 1 ≤ y) :
+    F y ≤ F x + slopeF x*(y-x) := by
+  rcases lt_trichotomy x y with h|h|h
+  · obtain ⟨w,hw,e⟩ := mean_F hx.le h
+    linarith only [e,mul_le_mul_of_nonneg_right (slope_anti hx hw.1.le) (sub_pos.mpr h).le]
+  · subst y; simp
+  · obtain ⟨w,hw,e⟩ := mean_F hy h
+    linarith only [e,mul_le_mul_of_nonneg_right
+      (slope_anti (hy.trans_lt hw.1) hw.2.le) (sub_pos.mpr h).le]
+
+lemma slope_bound {x a : ℝ} (hx : 1 < x) (ha : x ≤ a) : 1/a ≤ slopeF x := by
+  have p := sub_pos.mpr hx
+  have q : 0 < x := by linarith
+  have h := log_le_sub_one_of_pos (div_pos p q)
+  rw [log_div p.ne' q.ne'] at h
+  unfold slopeF
+  rw [log_div q.ne' p.ne']
+  apply le_trans (one_div_le_one_div_of_le q ha)
+  rw [sub_div,div_self q.ne'] at h
+  linarith
+
+
+end Erdos902
+#print axioms Erdos902.support_F
+#print axioms Erdos902.slope_bound

@@ -53,12 +53,12 @@ private lemma enough (n : ℕ) : n ≤ f n := by
 private lemma fresh {n : ℕ} {G : Digraph (Fin (f n))} (ht : G.IsTournament)
     (prop : HasPropertyS G n) (S : Finset (Fin (f n))) (hs : S.card < n) :
     n ≤ (witnesses G S).card := by
-  have L : Level G n 1 := by
+  have one {W : Type} [Fintype W] {T : Digraph W} (hh : HasPropertyS T n) : Level T n 1 := by
     intro F hF
-    obtain ⟨x,_,hx⟩ := prop F hF
+    obtain ⟨x,_,hx⟩ := hh F hF
     exact card_pos.mpr ⟨x,mem_filter.mpr ⟨mem_univ _,hx⟩⟩
   have H := fresh_witnesses ht (by simpa using enough n : n ≤ Fintype.card (Fin (f n)))
-    (by decide : 0 < 1) L S hs
+    (by decide : 0 < 1) (one prop) S hs
   omega
 
 theorem band_step {i : ℕ} {a b c : ℝ} (ha : a ≤ 200) (hb : 1 ≤ b)
