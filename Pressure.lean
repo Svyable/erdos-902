@@ -44,25 +44,32 @@ private lemma norm_ent {n : ℝ} (hn : 0 < n) (x y : ℝ) :
     ent x y / n = ent (x/n) (y/n) := by
   rw [← ent_scale x y n hn, mul_div_cancel_left₀ _ hn.ne']
 
+/-- Preserve the shared marked fraction before the quadratic relaxation. -/
+def Shared (x y z t L : ℝ) : Prop :=
+  Compatible x y z t L ∧ ∃ u : ℝ, 0 ≤ u ∧ u ≤ 1 ∧ u ≤ z-t ∧ 1-u ≤ x-y-(z-t) ∧
+    ent x 1 + ent y 1 ≤ L + ent z u + ent (x-z) (1-u) + ent (y-t) 1 ∧
+    ent x 1 ≤ L + ent (z-t) u + ent (x-y-(z-t)) (1-u)
+
 private lemma normalize {r n y z t u L : ℝ} (hn : 0 < n)
     (hy : 0 ≤ y) (ht : 0 ≤ t) (hnt : n ≤ y-t)
     (hu : 0 ≤ u) (hun : u ≤ n) (huz : u ≤ z-t) (hr : n-u ≤ r-y-(z-t))
     (one : ent r n + ent y n ≤ L + ent z u + ent (r-z) (n-u) + ent (y-t) n)
     (two : ent r n ≤ L + ent (z-t) u + ent (r-y-(z-t)) (n-u)) :
-    Compatible (r/n) (y/n) (z/n) (t/n) (L/n) := by
+    Shared (r/n) (y/n) (z/n) (t/n) (L/n) := by
   have p := div_le_div_of_nonneg_right one hn.le
   have q := div_le_div_of_nonneg_right two hn.le
   have s := div_le_div_of_nonneg_right hr hn.le
   have f := div_le_div_of_nonneg_right huz hn.le
   have g := div_le_div_of_nonneg_right hnt hn.le
   simp only [add_div, norm_ent hn, sub_div, div_self hn.ne'] at p q s f g
+  refine ⟨?_,u/n,div_nonneg hu hn.le,f,g,s,p,q⟩
   exact compatible_of_counts (div_nonneg hy hn.le) (div_nonneg ht hn.le) g
     (div_nonneg hu hn.le) ((div_le_one hn).mpr hun) f s p q
 
 set_option maxHeartbeats 1200000 in
 /-- Normalized finite version of the two-predecessor obstruction. The
 same y,z,t work for every pair of positive tangent radii. -/
-theorem tournament_pressure {V : Type*} [Fintype V] {G : Digraph V}
+theorem tournament_shared {V : Type*} [Fintype V] {G : Digraph V}
     (ht : G.IsTournament) {n b c : ℕ} (hn : 0 < n) (prop : HasPropertyS G n) (S : Finset V)
     (hr : n ≤ (witnesses G S).card) (hb : n ≤ b)
     (B : Level G (S.card+1) b) (C : Level G (S.card+2) c) :
@@ -70,7 +77,7 @@ theorem tournament_pressure {V : Type*} [Fintype V] {G : Digraph V}
     let x := (r : ℝ)/n
     let L := (log (Fintype.card V : ℝ) + 11*room r)/n
     ∃ y z t : ℝ, (b : ℝ)/n ≤ y ∧ (b : ℝ)/n ≤ z ∧ (c : ℝ)/n ≤ t ∧
-      y ≤ x ∧ z ≤ x ∧ t ≤ z ∧ 1 ≤ y-t ∧ 1 ≤ x-y ∧ Compatible x y z t L := by
+      y ≤ x ∧ z ≤ x ∧ t ≤ z ∧ 1 ≤ y-t ∧ 1 ≤ x-y ∧ Shared x y z t L := by
   intro r x L
   obtain ⟨y,z,t,u,by',bz,ct,yr,zr,tz,un,uz,rest,nt,inside,p,q⟩ :=
     tournament_entropy ht hn prop S hr hb B C
@@ -101,6 +108,20 @@ theorem tournament_pressure {V : Type*} [Fintype V] {G : Digraph V}
   · rw [← Nat.cast_sub un, ← Nat.cast_sub tz, ← Nat.cast_sub yr, ← Nat.cast_sub inside]
     exact_mod_cast rest
 
+theorem tournament_pressure {V : Type*} [Fintype V] {G : Digraph V}
+    (ht : G.IsTournament) {n b c : ℕ} (hn : 0 < n) (prop : HasPropertyS G n) (S : Finset V)
+    (hr : n ≤ (witnesses G S).card) (hb : n ≤ b)
+    (B : Level G (S.card+1) b) (C : Level G (S.card+2) c) :
+    let r := (witnesses G S).card
+    let x := (r : ℝ)/n
+    let L := (log (Fintype.card V : ℝ) + 11*room r)/n
+    ∃ y z t : ℝ, (b : ℝ)/n ≤ y ∧ (b : ℝ)/n ≤ z ∧ (c : ℝ)/n ≤ t ∧
+      y ≤ x ∧ z ≤ x ∧ t ≤ z ∧ 1 ≤ y-t ∧ 1 ≤ x-y ∧ Compatible x y z t L := by
+  intro r x L
+  obtain ⟨y,z,t,h1,h2,h3,h4,h5,h6,h7,h8,h9⟩ := tournament_shared ht hn prop S hr hb B C
+  exact ⟨y,z,t,h1,h2,h3,h4,h5,h6,h7,h8,h9.1⟩
+
 end Erdos902
+#print axioms Erdos902.tournament_shared
 #print axioms Erdos902.compatible_of_counts
 #print axioms Erdos902.tournament_pressure
