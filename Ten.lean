@@ -5,13 +5,13 @@ radius on three subintervals. Every comparison allows the same slack. -/
 namespace Erdos902
 open Real
 
-private lemma ordinary_fixed {a b c ε : ℝ} (hb : 0 ≤ b)
+lemma ordinary_fixed {a b c ε : ℝ} (hb : 0 ≤ b)
     (gap : log 2+ε < F a - F (a-b)) : FixedCut a b c ε := by
   intro x y z t L xa by' _ _ _ _ _ _ xy small ok
   have h : 0 ≤ L - F x + F (x-y) := ok.2.1
   linarith only [h,small,gap,loss_endpoint xy by' hb xa]
 
-private lemma segment {a b c v r s ε l d : ℝ}
+lemma segment {a b c v r s ε l d : ℝ}
     (ha : 0 < a) (hl : 1 < l) (hr : 0 < r) (hs : 0 < s) (slope : a ≤ weight a r)
     (left : cost a b c v r s (log 2+ε) l < lineG a b c v l)
     (right : cost a b c v r s (log 2+ε) d < lineG a b c v d) :

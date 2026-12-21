@@ -1,4 +1,80 @@
-# An effective ten-level bound for Schütte's tournament problem
+# Schütte's tournament problem
+
+## The shared entropy bound
+
+For every n ≥ 5,000,000,000,000, [Dual.lean](Dual.lean) gives
+
+    100000000 f(n) ≥ 77153268 n 2^n.
+
+This raises the coefficient by 0.00000658 over the previous ten-level
+certificate and by 0.000009633125 over Patel's 1975099/2560000.
+The threshold is sufficient. Optimality, historical priority and the
+order of growth are separate questions.
+
+### Why the same fraction matters
+
+The two counts in Patel's *Two counts* describe the same marked sample.
+Write u for the fraction marked and E(m,u) for the entropy of a cell of
+mass m with marked mass u. Put F(x) = E(x,1). In [Pressure.lean](Pressure.lean),
+`Shared` keeps the following inequalities with one common u.
+
+    F(x)+F(y) ≤ L+E(z,u)+E(x−z,1−u)+F(y−t)
+    F(x)      ≤ L+E(z−t,u)+E(x−y−z+t,1−u)
+
+Here x is the initial pool size divided by n, y and z are the two
+successor pool sizes divided by n, t is their normalized intersection,
+and L includes the finite counting error. Patel supplies the shared
+counts. The change here is how we extract a contradiction from them.
+
+[Shared.lean](Shared.lean) uses the standard cross-entropy upper bound
+
+    E(m,u) ≤ u log(1/p) + (m−u) log(1/(1−p)).
+
+It holds for every 0 < p < 1, including when either cell is empty.
+Choose a separate p for each of the four cells, near its predicted
+marked proportion. Multiply the first count by 0.783176 and add the
+second. Their u coefficients nearly cancel. We keep the residual
+and bound it using 0 ≤ u ≤ 1.
+
+For x ≤ 5.664255, the ordinary entropy bound confines x to [5.5,5.664255]
+and y to [2.56218338,2.5701]. A tangent to F(y−t) and a chord under F(y)
+give one affine bound on this entire interval. The resulting weighted
+inequality is impossible. The fraction replay checks the margin over
+an enlarged box and shows the certificate fails if the two occurrences
+of u may be chosen separately. That control concerns this certificate
+only. It does not construct a tournament.
+
+### What the two counts cannot prove
+
+[Barrier.lean](Barrier.lean) proves the complementary statement. Fix
+b = 2.56218338 and c = 1. For any nonnegative slack, no `SharedCut`
+at these inputs can reach 5.664270. Even with L = log 2, the point
+
+    (x,y,z,t,u) = (5.664270, 2.56682222, 2.56218338, 1, 0.483909123)
+
+satisfies both inequalities. The proof encloses the seven entropy
+values using rational sums and derives compatibility from those same
+counts. Together with `direct3` this brackets the limiting scalar
+threshold to width 0.000015. A higher target at these inputs needs a
+constraint that excludes this feasible point. This is a limitation of
+the relaxation, with no upper bound on f(n) implied.
+
+### Reusing the final step
+
+`shared_step` accepts an exclusion that uses the original counts.
+`fixed_step` recovers the earlier quadratic interface. At depth i ≥ 1,
+an `AtLevel` bound a ≥ 1 and n ≥ i+1 suffice for `level_transfer` to
+give k n 2^n ≤ d f(n) whenever k ≤ d and
+
+    k n 2^(i+1) + d(i+4) ≤ d(2 a n + n).
+
+This makes the finite loss explicit at arbitrary depth. The new chain
+uses the direct argument at depth three and the earlier alternating
+estimates with updated parameters thereafter. At depth ten it gives
+a = 789.549468999. The transfer leaves room to round down to 0.77153268.
+The earlier ten-level and ninth-step results are retained below.
+
+## Earlier ten-level bound
 
 For every n ≥ 5,000,000,000,000 the new bound is
 
@@ -107,13 +183,15 @@ The final file restates the bound without using intermediate predicates.
 set -e
 lake exe cache get
 lake build
-for module in Szekeres Pool Paired Variance Iterate Overlap Entropy Rates Deficit Pressure Steps Cuts Odd Ten Effective
+for module in Szekeres Pool Paired Variance Iterate Overlap Entropy Rates Deficit Pressure Steps Cuts Odd Ten Effective Shared Dual
 do
   lake env lean -o ".lake/build/lib/lean/$module.olean" "$module.lean"
 done
+lake env lean Barrier.lean
 lake env lean ReplayBound.lean
 python3 -O scripts/check-chord.py
 python3 -O scripts/check-ten.py
+python3 -O scripts/check-dual.py
 ```
 
 ## Proof of the improvement

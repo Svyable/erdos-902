@@ -1,12 +1,13 @@
 # Erdős 902 — tournament lower bounds
 
-[Effective.lean](Effective.lean) proves `Erdos902.schutte_effective` for
+[Dual.lean](Dual.lean) proves `Erdos902.schutte_dual` for
 ordinary tournaments. For every n ≥ 5,000,000,000,000,
 
-    f(n) ≥ (7715261 / 10000000) n 2^n.
+    f(n) ≥ (77153268 / 100000000) n 2^n.
 
 The proof extends the counting method of Vittal Mukunda and Zeel Patel
-with a piecewise choice of radius and ten explicit levels. See
+by combining the two entropy inequalities directly at level three and
+propagating the gain through ten levels. See
 [proof, attribution and replay](Iterate.md). The order of growth remains open.
 The original registry package below concerns only f(2).
 

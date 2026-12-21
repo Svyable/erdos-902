@@ -30,8 +30,13 @@ def AtLevel (n i : ℕ) (a : ℝ) : Prop :=
   f n ≤ n*2^n → ∀ G : Digraph (Fin (f n)),
     G.IsTournament → HasPropertyS G n → Level G (n-i) ⌈a*n⌉₊
 
-theorem fixed_step {n i : ℕ} {a b c : ℝ} (large : 5000000000000 ≤ n) (hn : i+2 ≤ n)
-    (ha : a ≤ 800) (hb : 1 ≤ b) (bad : FixedCut a b c 0.0000000001)
+def SharedCut (a b c ε : ℝ) : Prop :=
+  ∀ x y z t L : ℝ, x ≤ a → b ≤ y → b ≤ z → c ≤ t →
+    y ≤ x → z ≤ x → t ≤ z → 1 ≤ y-t → 1 ≤ x-y →
+    L ≤ log 2 + ε → ¬ Shared x y z t L
+
+theorem shared_step {n i : ℕ} {a b c : ℝ} (large : 5000000000000 ≤ n) (hn : i+2 ≤ n)
+    (ha : a ≤ 800) (hb : 1 ≤ b) (bad : SharedCut a b c 0.0000000001)
     (P : AtLevel n (i+1) b) (Q : AtLevel n i c) : AtLevel n (i+2) a := by
   intro cap G ht prop S hs
   let r := (witnesses G S).card
@@ -51,12 +56,19 @@ theorem fixed_step {n i : ℕ} {a b c : ℝ} (large : 5000000000000 ≤ n) (hn :
   have C : Level G (S.card+2) ⌈c*n⌉₊ := by
     rw [show S.card+2 = n-i by omega]
     exact Q cap G ht prop
-  obtain ⟨y,z,t,by',bz,ct,yr,zr,tz,yt,xy,ok⟩ := tournament_pressure ht h prop S hr bn B C
+  obtain ⟨y,z,t,by',bz,ct,yr,zr,tz,yt,xy,ok⟩ := tournament_shared ht h prop S hr bn B C
   rw [Fintype.card_fin] at ok
   exact bad _ y z t _ ((div_le_iff₀ pos).mpr smaller.le) ((minor b).trans by')
     ((minor b).trans bz) ((minor c).trans ct) yr zr tz yt xy
     (explicit_rate large _ r (h.trans_le (enough n)) cap size) ok
 
+
+theorem fixed_step {n i : ℕ} {a b c : ℝ} (large : 5000000000000 ≤ n) (hn : i+2 ≤ n)
+    (ha : a ≤ 800) (hb : 1 ≤ b) (bad : FixedCut a b c 0.0000000001)
+    (P : AtLevel n (i+1) b) (Q : AtLevel n i c) : AtLevel n (i+2) a := by
+  refine shared_step large hn ha hb ?_ P Q
+  intro x y z t L xa by' bz ct yr zr tz yt xy small ok
+  exact bad x y z t L xa by' bz ct yr zr tz yt xy small ok.1
 
 set_option maxHeartbeats 1400000 in
 theorem ten_levels {n : ℕ} (large : 5000000000000 ≤ n) : AtLevel n 10 789.54275266 := by
@@ -86,47 +98,58 @@ theorem ten_levels {n : ℕ} (large : 5000000000000 ≤ n) : AtLevel n 10 789.54
     fixed_step (i := 8) large (by omega) (by norm_num) (by norm_num) fixed10 p9 p8
   exact p10
 
-set_option maxHeartbeats 1500000 in
+set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 8000 in
-/-- Effective, unconditional lower bound for the classical Schütte function. -/
-theorem schutte_effective (n : ℕ) (large : 5000000000000 ≤ n) :
-    7715261*n*2^n ≤ 10000000*f n := by
+/-- A finite transfer at any positive depth. The budget pays for the
+lost levels, the paired-bound subtraction and the final extra unit. -/
+theorem level_transfer {n i k d : ℕ} {a : ℝ} (hi : 1 ≤ i) (hn : i+1 ≤ n)
+    (ha : 1 ≤ a) (kd : k ≤ d) (H : AtLevel n i a)
+    (budget : (k:ℝ)*n*2^(i+1) + d*((i:ℝ)+4) ≤ d*(2*(a*n)+n)) :
+    k*n*2^n ≤ d*f n := by
   by_cases cap : f n ≤ n*2^n
   · have mem : n ≤ f n ∧ ∃ G : Digraph (Fin (f n)), G.IsTournament ∧ HasPropertyS G n := by
       unfold f
       exact Nat.sInf_mem (tournament_exists n)
     obtain ⟨size,G,ht,hS⟩ := mem
-    have H := ten_levels large cap G ht hS
-    obtain ⟨s,rfl⟩ : ∃ s, n = s+11 := ⟨n-11, by omega⟩
-    rw [show s+11-10 = s+1 by omega] at H
-    let h := ⌈(789.54275266 : ℝ)*↑(s+11 : ℕ)⌉₊
-    have lower : (789.54275266 : ℝ)*↑(s+11 : ℕ) ≤ (h : ℝ) := Nat.le_ceil _
-    have hs : (5000000000000 : ℝ) ≤ ↑(s+11 : ℕ) := by exact_mod_cast large
-    push_cast at lower hs
-    have hh : s+2 ≤ h := by
-      exact_mod_cast (show (s : ℝ)+2 ≤ (h : ℝ) by linarith only [lower,hs])
-    have z := paired_bound ht (by rw [Fintype.card_fin]; omega) H hh
+    have W := H cap G ht hS
+    let s := n-(i+1)
+    have eq : n = (i+1)+s := by dsimp [s]; omega
+    rw [show n-i = s+1 by omega] at W
+    let h := ⌈a*n⌉₊
+    have lower : a*n ≤ (h : ℝ) := Nat.le_ceil _
+    have nh : n ≤ h := by
+      exact_mod_cast (show (n : ℝ) ≤ h by
+        linarith only [lower,mul_le_mul_of_nonneg_right ha (Nat.cast_nonneg (α := ℝ) n)])
+    have z := paired_bound ht (by rw [Fintype.card_fin]; omega) W (by omega)
     rw [Fintype.card_fin] at z
-    change (2*h+s-2)*2^s ≤ f (s+11) + 1 at z
-    have scale : 7715261*(s+11)*2048 + 10000000 ≤ 10000000*(2*h+s-2) := by
-      have realBound : (7715261:ℝ)*(s+11)*2048 + 30000000 ≤ 10000000*(2*h+s) := by
-        linarith only [lower,hs]
-      have natBound : 7715261*(s+11)*2048 + 30000000 ≤ 10000000*(2*h+s) := by
-        exact_mod_cast realBound
+    have scale : k*n*2^(i+1) + d ≤ d*(2*h+s-2) := by
+      have e : (n:ℝ) = (i+1:ℝ)+s := by exact_mod_cast eq
+      have realBound : (k:ℝ)*n*2^(i+1) + 3*d ≤ d*(2*h+s) := by
+        have dn := Nat.cast_nonneg (α := ℝ) d
+        linarith only [budget,mul_le_mul_of_nonneg_left lower dn,congrArg (fun u : ℝ => d*u) e]
+      have natBound : k*n*2^(i+1) + 3*d ≤ d*(2*h+s) := by exact_mod_cast realBound
       rw [Nat.mul_sub]
       apply Nat.le_sub_of_add_le
-      rw [Nat.add_assoc]
+      rw [Nat.add_assoc, show d+d*2 = 3*d by omega]
       exact natBound
     have r := Nat.mul_le_mul_right (2^s) scale
-    rw [Nat.add_mul, Nat.mul_assoc 10000000] at r
-    have pos : 0 < 2^s := by positivity
-    rw [show 2^(s+11) = 2048*2^s by ring, ← Nat.mul_assoc]
-    have bound := Nat.mul_le_mul_left 10000000 z
+    rw [Nat.add_mul, Nat.mul_assoc d] at r
+    have pow : (2:ℕ)^n = 2^(i+1)*2^s := by rw [← pow_add, ← eq]
+    rw [pow, ← Nat.mul_assoc]
+    have bound := Nat.mul_le_mul_left d z
     rw [Nat.mul_add, Nat.mul_one] at bound
-    have extra : 10000000 ≤ 10000000*2^s := Nat.le_mul_of_pos_right _ pos
+    have extra : d ≤ d*2^s := Nat.le_mul_of_pos_right _ (by positivity)
     exact Nat.le_of_add_le_add_right ((Nat.add_le_add (Nat.le_refl _) extra).trans (r.trans bound))
   · rw [Nat.mul_assoc]
-    exact Nat.mul_le_mul (by decide) (Nat.le_of_not_ge cap)
+    exact Nat.mul_le_mul kd (Nat.le_of_not_ge cap)
+
+/-- Effective ten-level lower bound. -/
+theorem schutte_effective (n : ℕ) (large : 5000000000000 ≤ n) :
+    7715261*n*2^n ≤ 10000000*f n := by
+  refine level_transfer (by decide : 1 ≤ 10) (by omega) (by norm_num) (by decide) (ten_levels large) ?_
+  have hs : (5000000000000 : ℝ) ≤ n := by exact_mod_cast large
+  norm_num
+  linarith
 
 theorem schutte_ten :
     ∀ᶠ n : ℕ in atTop, (7715261/10000000 : ℝ)*n*2^n ≤ (f n : ℝ) := by
@@ -141,3 +164,5 @@ end Erdos902
 #print axioms Erdos902.ten_levels
 #print axioms Erdos902.schutte_effective
 #print axioms Erdos902.schutte_ten
+#print axioms Erdos902.shared_step
+#print axioms Erdos902.level_transfer
