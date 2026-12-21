@@ -40,12 +40,12 @@ theorem three_levels (ht : G.IsTournament) {s : ℕ} (hs : 10 ≤ s)
       rw [show 2^(s+3) = 8*2^s by ring, ← Nat.mul_assoc] at z
       have l := Nat.mul_le_mul_right (2^s) (by omega :
         243228*s/10000+16 ≤ (a+(s+3))*8)
-      omega
+      exact l.trans ((Nat.le_add_right _ _).trans (z.trans (Nat.le_succ _)))
   · have z := variance_small ht hn H (by omega) (by omega : 9*i ≤ 5*(s+6)) bi L
     rw [show 2^(s+4) = 16*2^s by ring, ← Nat.mul_assoc] at z
     have l := Nat.mul_le_mul_right (2^s) (by omega :
       243228*s/10000+16 ≤ (s+6+(s+4))*16)
-    omega
+    exact l.trans ((Nat.le_add_right _ _).trans (z.trans (Nat.le_succ _)))
 
 /-- A finite implication. The level-eight premise is explicit. -/
 theorem after_eight (ht : G.IsTournament) {s : ℕ} (hs : 10 ≤ s)
@@ -88,6 +88,8 @@ def EighthProfile (n : ℕ) : Prop :=
   f n ≤ n*2^n → ∀ G : Digraph (Fin (f n)), G.IsTournament → HasPropertyS G n →
     Level G (n-8) (19700989*n/100000)
 
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 1200000 in
 /-- Finite transfer. No assumption is made about the order beyond the
 guard in EighthProfile. The rational conclusion exceeds 1975099/2560000. -/
 theorem transfer_f (n : ℕ) (hn : 400000010 ≤ n) (profile : EighthProfile n) :
@@ -106,7 +108,9 @@ theorem transfer_f (n : ℕ) (hn : 400000010 ≤ n) (profile : EighthProfile n) 
     have z := after_eight ht (by omega) (by rw [Fintype.card_fin]; omega) L
     rw [Fintype.card_fin] at z
     have scale : 7715233*(s+10)*1024 + 10000000 ≤
-        10000000*(79003988*s/100000-12) := by omega
+        10000000*(79003988*s/100000-12) := by
+      have low : 79003988*s ≤ 100000*(79003988*s/100000-12)+1300000 := by omega
+      linarith only [low, hn]
     have r := Nat.mul_le_mul_right (2^s) scale
     rw [Nat.add_mul, Nat.mul_assoc 10000000] at r
     have pos : 0 < 2^s := by positivity
