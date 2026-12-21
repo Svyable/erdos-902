@@ -48,6 +48,7 @@ jobs:
           lake env lean -o .lake/build/lib/lean/Seeds.olean Seeds.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Barrier.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean -o .lake/build/lib/lean/Dual.olean Dual.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean GrowthBarrier.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean ReplayBound.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Capacity.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Blowup.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
@@ -68,12 +69,12 @@ jobs:
                          "fresh_witnesses", "szekeres_multiplicity", "szekeres_finite",
                          "erdos_902.variants.szekeres_lower", "nineteen_mem",
                          "erdos_902.variants.szekeres_f_three", "witness_capacity",
-                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "variance_small", "three_levels", "after_eight", "iterated_f", "transfer_f", "eventual_transfer", "strict_gain", "simultaneous_counts", "select_overlap", "tournament_overlap", "tournament_overlap_feasible", "choose_entropy", "ent_scale", "tournament_entropy", "corrected_concave", "marked_deficit", "compatible_of_counts", "tournament_pressure", "uniform_rate", "band_step", "profile_of_cuts", "gain_of_cuts", "loss_endpoint", "gap2", "gap4", "gap6", "gap8", "ordinary_cut", "assemble", "gain_of_odd", "support_F", "slope_bound", "odd_cut", "piecewise_cut", "explicit_rate", "tournament_shared", "cell_support", "shared_three", "shared_step", "level_transfer", "direct3", "dual_levels", "schutte_dual", "schutte_dual_eventually", "seed2", "seed3", "seed4", "seed5", "independent_shared", "independent_tail", "shared_ceiling", "shared_feasible", "fixed_step", "ten_levels", "schutte_effective", "schutte_ten", *(f"fixed{n}" for n in range(2,11)), "overlap3", "overlap5", "overlap7", "eighth_profile", "schutte_lower", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
+                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "variance_small", "three_levels", "after_eight", "iterated_f", "transfer_f", "eventual_transfer", "strict_gain", "simultaneous_counts", "select_overlap", "tournament_overlap", "tournament_overlap_feasible", "choose_entropy", "ent_scale", "tournament_entropy", "corrected_concave", "marked_deficit", "compatible_of_counts", "tournament_pressure", "uniform_rate", "band_step", "profile_of_cuts", "gain_of_cuts", "loss_endpoint", "gap2", "gap4", "gap6", "gap8", "ordinary_cut", "assemble", "gain_of_odd", "support_F", "slope_bound", "odd_cut", "piecewise_cut", "explicit_rate", "tournament_shared", "cell_support", "shared_three", "shared_step", "level_transfer", "direct3", "dual_levels", "schutte_dual", "schutte_dual_eventually", "Derived.relaxed", "derived_ten", "derived_le_envelope", "growth_barrier", "transfer_barrier", "seed2", "seed3", "seed4", "seed5", "independent_shared", "independent_tail", "shared_ceiling", "shared_feasible", "fixed_step", "ten_levels", "schutte_effective", "schutte_ten", *(f"fixed{n}" for n in range(2,11)), "overlap3", "overlap5", "overlap7", "eighth_profile", "schutte_lower", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
               name = "Erdos902." + suffix
               if name not in reports:
                   raise SystemExit("Missing report for " + name)
               extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
               if extra:
                   raise SystemExit(f"{name} has unexpected axioms {extra}")
-          print("All 101 declarations passed")
+          print("All 106 declarations passed")
           PY
