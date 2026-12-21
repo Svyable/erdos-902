@@ -124,3 +124,94 @@ theorem odd_cut {a b c d v r s ε : ℝ}
 end
 end Erdos902
 #print axioms Erdos902.odd_cut
+
+
+/-! Explicit checks at the three odd levels. Thresholds and radii are
+from Patel (15 Dec 2026). The chord endpoints and positive slack are
+verified with real inequalities using rational partial sums. -/
+namespace Erdos902
+open Real
+noncomputable section
+
+def major (m k h ε : ℝ) (n : ℕ) :=
+  ε + hiLog (2*k) m n + (k-1+h)*hiLog k (k-1) n - (m-1)*loLog m (m-1) n
+
+lemma major_le {m k h ε : ℝ} (n : ℕ) (hm : 1 < m) (hk : 1 < k)
+    (hkm : m ≤ 2*k) (hp : 0 ≤ k-1+h) :
+    log 2+ε-F m+F k+slopeF k*h ≤ major m k h ε n := by
+  have l := mul_le_mul_of_nonneg_left
+    (log_box (by linarith : m-1 ≤ m) (sub_pos.mpr hm) n).1 (sub_pos.mpr hm).le
+  have u := mul_le_mul_of_nonneg_left
+    (log_box (by linarith : k-1 ≤ k) (sub_pos.mpr hk) n).2 hp
+  have w := (log_box hkm (by linarith) n).2
+  rw [log_div (by linarith : 2*k ≠ 0) (by linarith : m ≠ 0),
+    log_mul (by norm_num) (by linarith : k ≠ 0)] at w
+  rw [expand_F hm,expand_F hk]
+  unfold major slopeF
+  linarith only [l,u,w]
+
+lemma cap_check {a d ε : ℝ} (n : ℕ) (ha : 1 < a) (hd : 1 < a-d)
+    (h : a ≤ 2*(a-d)) (gap : major a (a-d) 0 ε n < 0) :
+    log 2 + ε < F a - F (a-d) := by
+  linarith only [gap, major_le (ε := ε) (h := 0) n ha hd h (by linarith)]
+
+lemma end_check {a b c v r s ε w : ℝ} (n : ℕ)
+    (ha : 1 < a) (hw : 1 < w) (hk : 1 < v-c) (hm : 1 < a-v)
+    (hwk : w ≤ 2*(v-c)) (ham : a ≤ 2*(a-v))
+    (hc : 1 ≤ w-c) (haw : 1 ≤ a-w)
+    (p : 0 ≤ weight a r) (q : 0 ≤ weight (a-b) s)
+    (gap : weight a r * major w (v-c) (w-v) ε n +
+      weight (a-b) s * major a (a-v) (v-w) ε n + (r+s)/2 < lineG a b c v w) :
+    cost a b c v r s (log 2+ε) w < lineG a b c v w := by
+  have l := major_le (ε := ε) (h := w-v) n hw hk hwk (by linarith)
+  have u := major_le (ε := ε) (h := v-w) n ha hm ham (by linarith)
+  unfold cost
+  rw [show log 2+ε-F a+F (a-v)-slopeF (a-v)*(w-v) =
+      log 2+ε-F a+F (a-v)+slopeF (a-v)*(v-w) by ring]
+  exact lt_of_le_of_lt (add_le_add
+    (add_le_add (mul_le_mul_of_nonneg_left l p) (mul_le_mul_of_nonneg_left u q)) le_rfl) gap
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 12000 in
+theorem overlap3 : Excludes 5.66419 2.562183 1 := by
+  apply odd_cut (d := 2.571183) (v := 2.566807) (r := 0.031620) (s := 0.020365) (ε := 0.0000000001)
+  all_goals try solve | norm_num [weight]
+  · apply cap_check 9 <;> norm_num [major,hiLog,loLog,series]
+  · apply end_check 9 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
+  · apply end_check 9 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 12000 in
+theorem overlap5 : Excludes 24.18689 11.839412 5.66419 := by
+  apply odd_cut (d := 11.844412) (v := 11.840132) (r := 0.0055233) (s := 0.0051130) (ε := 0.0000000001)
+  all_goals try solve | norm_num [weight]
+  · apply cap_check 4 <;> norm_num [major,hiLog,loLog,series]
+  · apply end_check 4 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
+  · apply end_check 4 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 12000 in
+theorem overlap7 : Excludes 98.25464 48.87636 24.18689 := by
+  apply odd_cut (d := 48.87736) (v := 48.876523) (r := 0.0012766) (s := 0.0012557) (ε := 0.0000000001)
+  all_goals try solve | norm_num [weight]
+  · apply cap_check 3 <;> norm_num [major,hiLog,loLog,series]
+  · apply end_check 3 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
+  · apply end_check 3 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
+
+open Filter
+
+theorem eighth_profile : ∀ᶠ n in atTop, EighthProfile n :=
+  profile_of_cuts (assemble ⟨overlap3,overlap5,overlap7⟩)
+
+/-- The ninth-step improvement for ordinary tournaments. -/
+theorem schutte_lower :
+    ∀ᶠ n : ℕ in atTop, (7715233/10000000 : ℝ)*n*2^n ≤ (f n : ℝ) :=
+  eventual_transfer eighth_profile
+
+end
+end Erdos902
+#print axioms Erdos902.overlap3
+#print axioms Erdos902.overlap5
+#print axioms Erdos902.overlap7
+#print axioms Erdos902.eighth_profile
+#print axioms Erdos902.schutte_lower
