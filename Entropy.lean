@@ -19,7 +19,7 @@ private lemma tangent (x y : ℝ) (hx : 0 < x) (hy : 0 < y) :
   have t := log_le_sub_one_of_pos (div_pos hx hy)
   rw [log_div hx.ne' hy.ne'] at t
   have b := mul_le_mul_of_nonneg_left t hy.le
-  rwa [mul_sub, mul_div_cancel₀ _ hy.ne', mul_one] at b
+  rwa [mul_sub y (x/y) 1, mul_div_cancel₀ _ hy.ne', mul_one] at b
 
 private lemma fact_error (m : ℕ) :
     mass m - m ≤ log (m.factorial : ℝ) ∧

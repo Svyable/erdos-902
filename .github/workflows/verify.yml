@@ -34,7 +34,8 @@ jobs:
           lake env lean -o .lake/build/lib/lean/Overlap.olean Overlap.lean >> /tmp/axioms.txt 2>&1 || failed=1
           if [ "$failed" -ne 0 ]; then cat /tmp/axioms.txt; exit 1; fi
           lake env lean -o .lake/build/lib/lean/Entropy.olean Entropy.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
-          lake env lean Deficit.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean -o .lake/build/lib/lean/Deficit.olean Deficit.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean Pressure.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Capacity.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Blowup.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           python3 -O scripts/check-pairs.py
@@ -51,12 +52,12 @@ jobs:
                          "fresh_witnesses", "szekeres_multiplicity", "szekeres_finite",
                          "erdos_902.variants.szekeres_lower", "nineteen_mem",
                          "erdos_902.variants.szekeres_f_three", "witness_capacity",
-                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "variance_small", "three_levels", "after_eight", "iterated_f", "transfer_f", "eventual_transfer", "strict_gain", "simultaneous_counts", "select_overlap", "tournament_overlap", "tournament_overlap_feasible", "choose_entropy", "ent_scale", "tournament_entropy", "corrected_concave", "marked_deficit", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
+                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "variance_small", "three_levels", "after_eight", "iterated_f", "transfer_f", "eventual_transfer", "strict_gain", "simultaneous_counts", "select_overlap", "tournament_overlap", "tournament_overlap_feasible", "choose_entropy", "ent_scale", "tournament_entropy", "corrected_concave", "marked_deficit", "compatible_of_counts", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
               name = "Erdos902." + suffix
               if name not in reports:
                   raise SystemExit("Missing report for " + name)
               extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
               if extra:
                   raise SystemExit(f"{name} has unexpected axioms {extra}")
-          print("All 47 declarations passed")
+          print("All 48 declarations passed")
           PY
