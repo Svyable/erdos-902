@@ -1,13 +1,13 @@
 # Erdős 902 — tournament lower bounds
 
-[Odd.lean](Odd.lean) proves `Erdos902.schutte_lower` for ordinary tournaments.
-For all sufficiently large n,
+[Effective.lean](Effective.lean) proves `Erdos902.schutte_effective` for
+ordinary tournaments. For every n ≥ 5,000,000,000,000,
 
-    f(n) ≥ (7715233 / 10000000) n 2^n.
+    f(n) ≥ (7715261 / 10000000) n 2^n.
 
-The proof uses the finite counting method of Vittal Mukunda and Zeel Patel,
-then keeps a quantitative correction at level nine. [Proof and attribution](Iterate.md)
-explain the coefficient, the remaining open question and how to replay it.
+The proof extends the counting method of Vittal Mukunda and Zeel Patel
+with a piecewise choice of radius and ten explicit levels. See
+[proof, attribution and replay](Iterate.md). The order of growth remains open.
 The original registry package below concerns only f(2).
 
 ## Original registry package for f(2)

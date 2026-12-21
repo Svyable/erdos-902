@@ -50,6 +50,7 @@ jobs:
           python3 -O scripts/check-variance.py
           python3 -O scripts/check-iterate.py
           python3 -O scripts/check-chord.py
+          python3 -O scripts/check-ten.py
           python3 -O scripts/check-capacity.py
           cat /tmp/axioms.txt
           python3 - <<'PY'
