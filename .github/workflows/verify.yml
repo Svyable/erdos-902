@@ -28,7 +28,8 @@ jobs:
           lake env lean -o .lake/build/lib/lean/Pool.olean Pool.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Rounded.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean -o .lake/build/lib/lean/Paired.olean Paired.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
-          lake env lean Variance.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean -o .lake/build/lib/lean/Variance.olean Variance.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean Iterate.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Capacity.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Blowup.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           python3 -O scripts/check-pairs.py
@@ -44,12 +45,12 @@ jobs:
                          "fresh_witnesses", "szekeres_multiplicity", "szekeres_finite",
                          "erdos_902.variants.szekeres_lower", "nineteen_mem",
                          "erdos_902.variants.szekeres_f_three", "witness_capacity",
-                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
+                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "variance_bound", "variance_f", "variance_multiple", "variance_small", "three_levels", "after_eight", "iterated_f", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
               name = "Erdos902." + suffix
               if name not in reports:
                   raise SystemExit("Missing report for " + name)
               extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
               if extra:
                   raise SystemExit(f"{name} has unexpected axioms {extra}")
-          print("All 31 declarations passed")
+          print("All 35 declarations passed")
           PY
