@@ -1,4 +1,51 @@
-# A ninth step for Schütte's tournament problem
+# An effective ten-level bound for Schütte's tournament problem
+
+For every n ≥ 5,000,000,000,000 the new bound is
+
+    10000000 f(n) ≥ 7715261 n 2^n.
+
+[Effective.lean](Effective.lean) states the integer inequality in
+`schutte_effective` and its eventual real form in `schutte_ten`.
+The coefficient exceeds Patel's 1975099/2560000 by 977/320000000.
+The order of growth remains open.
+
+## What changes at level three
+
+Keep the intersection of the two witness pools in the simultaneous
+counts. Their compatibility inequalities hold for every pair of positive
+radii on the **same** pools. This lets us observe the normalized first
+pool size y before selecting the second radius. In [Ten.lean](Ten.lean)
+the tangent point stays at 2.566812 and the first radius at 0.0316363.
+
+| Range of y | Second radius |
+| --- | --- |
+| 2.56218338 to 2.566 | 0.02189904 |
+| 2.566 to 2.5676 | 0.02037629 |
+| 2.5676 to 2.569954 | 0.01884336 |
+
+The chord argument bounds the cost on each closed interval by its
+endpoint checks. Either choice works at a shared endpoint. Above the
+last endpoint the ordinary entropy bound suffices. The middle radius
+alone fails the full-interval endpoint test with these parameters.
+The exact fraction replay in `scripts/check-ten.py` checks this control.
+
+## From ten levels to a finite theorem
+
+In the only difficult case N = f(n) ≤ n 2^n, a failing level has pool
+size r ≤ 800n. Since r+1 ≤ 1024n and log 2 ≤ 0.7, the error above log 2
+is at most (12 log n + 88)/n. Applying log x ≤ x−1 to x = n/2^40
+bounds this by 12/2^40 + 412/n, below the common slack 10^(-10)
+at the stated cutoff and thereafter. The cutoff is sufficient and
+has not been optimized.
+
+Alternating ordinary and overlap estimates through level ten gives
+at least h = ceil(789.54275266 n) common predecessors for each (n−10)-set.
+With s = n−11 the paired bound gives N+1 ≥ (2h+s−2) 2^s.
+The leading coefficient is 790.04275266/1024. Rounding it down to
+0.7715261 absorbs both the subtraction and the extra unit.
+
+## Earlier ninth-step bound and attribution
+
 
 Let D(A) be the set of vertices beating all of A. Write ν(j) for the
 minimum of |D(A)| on j-sets. The tournament has order N ≥ n and every
@@ -60,12 +107,13 @@ The final file restates the bound without using intermediate predicates.
 set -e
 lake exe cache get
 lake build
-for module in Szekeres Pool Paired Variance Iterate Overlap Entropy Rates Deficit Pressure Steps Cuts Odd
+for module in Szekeres Pool Paired Variance Iterate Overlap Entropy Rates Deficit Pressure Steps Cuts Odd Ten Effective
 do
   lake env lean -o ".lake/build/lib/lean/$module.olean" "$module.lean"
 done
 lake env lean ReplayBound.lean
 python3 -O scripts/check-chord.py
+python3 -O scripts/check-ten.py
 ```
 
 ## Proof of the improvement

@@ -36,21 +36,23 @@ theorem uniform_rate {ε : ℝ} (he : 0 < ε) :
 
 /-- A strictly separated real obstruction. L includes the finite counting
 loss. A certificate must tolerate a positive excess over log 2. -/
-def Excludes (a b c : ℝ) : Prop :=
-  ∃ ε : ℝ, 0 < ε ∧ ∀ x y z t L : ℝ, x ≤ a → b ≤ y → b ≤ z → c ≤ t →
+def FixedCut (a b c ε : ℝ) : Prop :=
+  ∀ x y z t L : ℝ, x ≤ a → b ≤ y → b ≤ z → c ≤ t →
     y ≤ x → z ≤ x → t ≤ z → 1 ≤ y-t → 1 ≤ x-y →
     L ≤ log 2 + ε → ¬ Compatible x y z t L
+
+def Excludes (a b c : ℝ) : Prop := ∃ ε : ℝ, 0 < ε ∧ FixedCut a b c ε
 
 def Band (i : ℕ) (a : ℝ) : Prop :=
   ∀ᶠ n : ℕ in atTop, f n ≤ n*2^n → ∀ G : Digraph (Fin (f n)),
     G.IsTournament → HasPropertyS G n → Level G (n-i) ⌈a*n⌉₊
 
-private lemma enough (n : ℕ) : n ≤ f n := by
+lemma enough (n : ℕ) : n ≤ f n := by
   unfold f
   exact (Nat.sInf_mem (s := {m : ℕ | n ≤ m ∧ ∃ G : Digraph (Fin m),
     G.IsTournament ∧ HasPropertyS G n}) (tournament_exists n)).1
 
-private lemma fresh {n : ℕ} {G : Digraph (Fin (f n))} (ht : G.IsTournament)
+lemma fresh {n : ℕ} {G : Digraph (Fin (f n))} (ht : G.IsTournament)
     (prop : HasPropertyS G n) (S : Finset (Fin (f n))) (hs : S.card < n) :
     n ≤ (witnesses G S).card := by
   have one {W : Type} [Fintype W] {T : Digraph W} (hh : HasPropertyS T n) : Level T n 1 := by

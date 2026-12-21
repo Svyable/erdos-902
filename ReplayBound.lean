@@ -1,4 +1,4 @@
-import Odd
+import Effective
 
 open Filter Erdos902
 
@@ -8,4 +8,15 @@ example : ∀ᶠ n : ℕ in atTop,
   Erdos902.schutte_lower
 
 example : (7715233 / 10000000 : ℝ) - 1975099 / 2560000 = 81 / 320000000 := by
+  norm_num
+
+example (n : ℕ) (hn : 5000000000000 ≤ n) :
+    7715261*n*2^n ≤ 10000000*Erdos902.f n :=
+  Erdos902.schutte_effective n hn
+
+example : ∀ᶠ n : ℕ in atTop,
+    (7715261 / 10000000 : ℝ) * (n : ℝ) * (2 : ℝ)^n ≤ (Erdos902.f n : ℝ) :=
+  Erdos902.schutte_ten
+
+example : (7715261 / 10000000 : ℝ) - 1975099 / 2560000 = 977 / 320000000 := by
   norm_num
