@@ -229,3 +229,5 @@ end Erdos902
 #print axioms Erdos902.overlap7
 #print axioms Erdos902.eighth_profile
 #print axioms Erdos902.schutte_lower
+
+#print axioms Erdos902.piecewise_cut

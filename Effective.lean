@@ -113,14 +113,20 @@ theorem schutte_effective (n : ℕ) (large : 5000000000000 ≤ n) :
         linarith only [lower,hs]
       have natBound : 7715261*(s+11)*2048 + 30000000 ≤ 10000000*(2*h+s) := by
         exact_mod_cast realBound
-      omega
+      rw [Nat.mul_sub]
+      apply Nat.le_sub_of_add_le
+      rw [Nat.add_assoc]
+      exact natBound
     have r := Nat.mul_le_mul_right (2^s) scale
     rw [Nat.add_mul, Nat.mul_assoc 10000000] at r
     have pos : 0 < 2^s := by positivity
     rw [show 2^(s+11) = 2048*2^s by ring, ← Nat.mul_assoc]
-    omega
+    have bound := Nat.mul_le_mul_left 10000000 z
+    rw [Nat.mul_add, Nat.mul_one] at bound
+    have extra : 10000000 ≤ 10000000*2^s := Nat.le_mul_of_pos_right _ pos
+    exact Nat.le_of_add_le_add_right ((Nat.add_le_add (Nat.le_refl _) extra).trans (r.trans bound))
   · rw [Nat.mul_assoc]
-    omega
+    exact Nat.mul_le_mul (by decide) (Nat.le_of_not_ge cap)
 
 theorem schutte_ten :
     ∀ᶠ n : ℕ in atTop, (7715261/10000000 : ℝ)*n*2^n ≤ (f n : ℝ) := by
