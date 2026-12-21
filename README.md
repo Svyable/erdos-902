@@ -9,6 +9,11 @@ The proof extends the counting method of Vittal Mukunda and Zeel Patel
 by combining the two entropy inequalities directly at level three and
 propagating the gain through ten levels. See
 [proof, attribution and replay](Iterate.md). The order of growth remains open.
+
+[GrowthBarrier.lean](GrowthBarrier.lean) limits what iteration of these
+two normalized counts can prove at **any** depth. The resulting ceiling
+of 4/5 applies to the method. See the [short proof and scope](GrowthBarrier.md).
+
 The original registry package below concerns only f(2).
 
 ## Original registry package for f(2)

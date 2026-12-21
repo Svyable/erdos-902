@@ -69,12 +69,17 @@ private lemma fits (i : ℕ) : Fits (envelope (i+2)) (envelope (i+1)) (envelope 
   | 3 =>
     refine ⟨5.69,?_,?_,?_,?_,?_,?_⟩
     all_goals try solve | norm_num [envelope]
-    simpa [envelope] using seed5
+    have e : envelope 5 = 24.45 := by norm_num [envelope]
+    rw [show envelope (3+2) = 24.45 from e]
+    exact seed5
   | 4 =>
     have h := independent_tail (show (24:ℝ) ≤ 24.45 by norm_num)
     refine ⟨24.45*(24.45/(2*24.45+1.15)),?_,?_,?_,?_,?_,?_⟩
     all_goals try solve | norm_num [envelope]
-    simpa [envelope] using h.2.2
+    have a : envelope (4+2) = 2*24.45+1.15 := by norm_num [envelope]
+    have b : envelope (4+1) = 24.45 := by norm_num [envelope]
+    rw [a,b]
+    exact h.2.2
   | j+5 =>
     have m := large_envelope j
     have b := large_envelope (j+1)
@@ -86,7 +91,8 @@ private lemma fits (i : ℕ) : Fits (envelope (i+2)) (envelope (i+1)) (envelope 
     let y := envelope (j+5+1)
     obtain ⟨low,room,ok⟩ := independent_tail b
     refine ⟨y*(y/(2*y+1.15)),?_,?_,?_,room,?_,ok⟩
-    all_goals dsimp only [y] <;> linarith
+    all_goals try unfold y
+    all_goals linarith
 
 theorem derived_le_envelope {i : ℕ} {a : ℝ} (proof : Derived i a) : a ≤ envelope i := by
   induction proof with
@@ -123,7 +129,46 @@ theorem transfer_barrier {n i k d : ℕ} {a : ℝ} (hn : 0 < n) (hd : 0 < d)
     linarith only [budget,strict,show (0:ℝ) ≤ d*((i:ℝ)+4) by positivity]
   exact_mod_cast r
 
+/-- Even externally supplied levels at arbitrary indices cannot generate
+a superlinear normalized gain if their own normalized coefficients stay bounded.
+M may depend on the initial information but must be uniform over levels. -/
+theorem bounded_restart (a : ℕ → ℝ) {M : ℝ} (big : 26 ≤ M)
+    (start : a 0 + 1.15 ≤ M) (next : a 1 + 1.15 ≤ M*2)
+    (source : ∀ i : ℕ, a (i+2) + 1.15 ≤ M*2^(i+2) ∨
+      ∃ ε : ℝ, 0 ≤ ε ∧ SharedCut (a (i+2)) (a (i+1)) (a i) ε) :
+    ∀ j : ℕ, a j + 1.15 ≤ M*2^j := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    match j with
+    | 0 => simpa using start
+    | 1 => simpa using next
+    | i+2 =>
+      rcases source i with given | ⟨ε,he,cut⟩
+      · exact given
+      have p := ih (i+1) (by omega)
+      have q := ih i (by omega)
+      let b := M*2^(i+1)-1.15
+      have hb : a (i+1) ≤ b := by unfold b; linarith
+      have h : 24 ≤ b := by
+        have ge : (1:ℝ) ≤ 2^(i+1) := one_le_pow₀ (by norm_num)
+        unfold b
+        linarith only [big,mul_le_mul_of_nonneg_left ge (by linarith : 0 ≤ M)]
+      have lower : a i ≤ (b-1.15)/2 := by
+        unfold b
+        rw [pow_succ]
+        linarith only [q]
+      obtain ⟨ct,room,ok⟩ := independent_tail h
+      by_contra! fail
+      have xa : 2*b+1.15 ≤ a (i+2) := by
+        rw [pow_succ] at fail
+        unfold b
+        linarith only [fail]
+      exact cut _ _ _ _ _ xa hb hb (lower.trans ct) (by linarith) (by linarith)
+        (by linarith only [room]) room (by linarith) (by linarith) ok
+
 end Erdos902
+#print axioms Erdos902.bounded_restart
 #print axioms Erdos902.Derived.relaxed
 #print axioms Erdos902.derived_ten
 #print axioms Erdos902.derived_le_envelope
