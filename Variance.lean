@@ -8,37 +8,37 @@ open Finset
 open scoped Classical
 
 private def potential (h k j : ℝ) :=
-  18*h*j*k - 9*h*j*(j-1) - 6*j*k^2 + 6*k*j*(j-1) - j*(j-1)*(2*j-1)
+  46*h*j*k - 23*h*j*(j-1) - 18*j*k^2 + 18*k*j*(j-1) - 3*j*(j-1)*(2*j-1)
 
-private lemma ratio (h d : ℝ) (hh : 0 < h) (lo : 0 < 2*h+d) (hi : d ≤ h) :
-    2*(h+d)/(2*h+d) ≤ Real.exp ((18*h*d-6*d^2)/(36*h^2)) := by
+private lemma ratio (h d : ℝ) (hh : 0 < h) (lo : 0 < 2*h+d) (hi : 9*d ≤ 5*h) :
+    2*(h+d)/(2*h+d) ≤ Real.exp ((46*h*d-18*d^2)/(92*h^2)) := by
   apply le_trans _ (Real.add_one_le_exp _)
   field_simp
   nlinarith [mul_nonneg (sq_nonneg d) (sub_nonneg.mpr hi)]
 
 private lemma decay (h k m : ℝ) (hh : 0 < h) (hm : 0 ≤ m)
-    (budget : 18*h*(2*k+5)+1 ≤ m^2+18*h*m) :
-    h+m ≤ h * Real.exp (-(potential h k m / (36*h^2))) := by
-  have z : potential h k m ≤ -(36*h*m) := by
+    (budget : 46*h*(2*k+5)+3 ≤ 3*m^2+46*h*m) :
+    h+m ≤ h * Real.exp (-(potential h k m / (92*h^2))) := by
+  have z : potential h k m ≤ -(92*h*m) := by
     unfold potential
     linarith [mul_le_mul_of_nonneg_right budget hm,
       mul_nonneg hm (sq_nonneg (2*k+1-m))]
-  have a : m/h ≤ -(potential h k m / (36*h^2)) := by
+  have a : m/h ≤ -(potential h k m / (92*h^2)) := by
     field_simp
     linarith
   calc
     h+m = h * (m/h+1) := by field_simp; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
-      ((show m/h+1 ≤ -(potential h k m / (36*h^2))+1 by linarith).trans (Real.add_one_le_exp _)) hh.le
+      ((show m/h+1 ≤ -(potential h k m / (92*h^2))+1 by linarith).trans (Real.add_one_le_exp _)) hh.le
 
 set_option maxHeartbeats 1500000 in
-private lemma variance_chain (h k m : ℕ) (hm : m ≤ h) (hh : 0 < h) (hk : k ≤ h)
-    (budget : 18*h*(2*k+5)+1 ≤ m^2+18*h*m)
+private lemma variance_chain (h k m : ℕ) (hm : m ≤ h) (hh : 0 < h) (hk : 9*k ≤ 5*h)
+    (budget : 46*h*(2*k+5)+3 ≤ 3*m^2+46*h*m)
     (c : ℕ → ℕ) (top : h ≤ c m)
     (step : ∀ j < m, (h+(h+k-j))*c (j+1) ≤ (h+k-j)*c j) :
     (h+m)*2^m ≤ c 0 := by
   have hp : 0 < (h : ℝ) := by exact_mod_cast hh
-  let F (j : ℕ) := potential h k j / (36*(h : ℝ)^2)
+  let F (j : ℕ) := potential h k j / (92*(h : ℝ)^2)
   have cum (j : ℕ) (hj : j ≤ m) :
       (c j : ℝ)*2^j ≤ (c 0 : ℝ)*Real.exp (F j) := by
     induction j with
@@ -47,9 +47,9 @@ private lemma variance_chain (h k m : ℕ) (hm : m ≤ h) (hh : 0 < h) (hk : k �
       let d : ℝ := (k : ℝ)-j
       have hjh : (j : ℝ) < h := by exact_mod_cast (show j < h by omega)
       have l : 0 < 2*(h : ℝ)+d := by dsimp [d]; linarith [Nat.cast_nonneg (α := ℝ) k]
-      have u : d ≤ h := by
+      have u : 9*d ≤ 5*h := by
         dsimp [d]
-        linarith [show (k : ℝ) ≤ h by exact_mod_cast hk, Nat.cast_nonneg (α := ℝ) j]
+        linarith [show 9*(k : ℝ) ≤ 5*h by exact_mod_cast hk, Nat.cast_nonneg (α := ℝ) j]
       have b : ((h : ℝ)+↑(h+k-j))*(c (j+1) : ℝ) ≤ ↑(h+k-j)*(c j : ℝ) := by
         exact_mod_cast step j hj
       rw [Nat.cast_sub (by omega : j ≤ h+k), Nat.cast_add] at b
@@ -57,7 +57,7 @@ private lemma variance_chain (h k m : ℕ) (hm : m ≤ h) (hh : 0 < h) (hk : k �
         rw [← mul_div_assoc, le_div_iff₀ l]
         dsimp [d]
         linarith
-      have diff : F (j+1) = F j + (18*h*d-6*d^2)/(36*(h : ℝ)^2) := by
+      have diff : F (j+1) = F j + (46*h*d-18*d^2)/(92*(h : ℝ)^2) := by
         simp only [F, potential, Nat.cast_add, Nat.cast_one, d]
         ring
       rw [diff, Real.exp_add, ← mul_assoc, pow_succ, mul_comm ((2:ℝ)^j), ← mul_assoc]
@@ -85,8 +85,8 @@ variable {V : Type*} [Fintype V] {G : Digraph V}
 set_option maxHeartbeats 1500000 in
 private theorem variance_small (ht : G.IsTournament) {s h k : ℕ}
     (hn : s+1 ≤ Fintype.card V) (H : Level G (s+1) h)
-    (hh : s+1 ≤ h) (hk : k ≤ h)
-    (budget : 18*h*(2*k+5)+1 ≤ (s+1)^2+18*h*(s+1))
+    (hh : s+1 ≤ h) (hk : 9*k ≤ 5*h)
+    (budget : 46*h*(2*k+5)+3 ≤ 3*(s+1)^2+46*h*(s+1))
     (large : ¬ Level G s (2*h+k+1)) :
     (h+(s+1))*2^(s+1) ≤ Fintype.card V := by
   let P := 2*h+k
@@ -137,20 +137,44 @@ private theorem variance_small (ht : G.IsTournament) {s h k : ℕ}
 /-- Universal in the tournament. The numerical parameter k controls the split. -/
 theorem variance_bound (ht : G.IsTournament) {s h k : ℕ}
     (hn : s+2 ≤ Fintype.card V) (H : Level G (s+2) h)
-    (hh : s+2 ≤ h) (hk : k ≤ s+2)
-    (budget : 18*h*(2*k+5)+1 ≤ (s+2)^2+18*h*(s+2)) :
+    (hh : s+2 ≤ h) (hk : 9*k ≤ 5*(s+2))
+    (budget : 46*h*(2*k+5)+3 ≤ 3*(s+2)^2+46*h*(s+2)) :
     (4*h+2*k+s)*2^s ≤ Fintype.card V + 1 := by
   by_cases large : Level G (s+1) (2*h+k+1)
   · have b := paired_bound ht (by omega) large (by omega)
     exact (Nat.mul_le_mul_right _ (by omega : 4*h+2*k+s ≤ 2*(2*h+k+1)+s-2)).trans b
-  · have b := variance_small ht hn H hh (by omega : k ≤ h) budget large
+  · have b := variance_small ht hn H hh (by omega : 9*k ≤ 5*h) budget large
     rw [show 2^(s+2) = 4*2^s by ring, ← Nat.mul_assoc] at b
     exact (Nat.mul_le_mul_right _ (by omega : 4*h+2*k+s ≤ (h+(s+2))*4)).trans
       (b.trans (Nat.le_succ _))
 
-/-- A finite lower bound with leading coefficient 109/144. -/
+/-- Explicit parameter for every positive witness multiplicity. -/
+theorem variance_multiple (ht : G.IsTournament) {s t : ℕ}
+    (hs : 3 ≤ s) (hn : s+3 ≤ Fintype.card V) (pos : 0 < t)
+    (H : Level G (s+3) t) :
+    let h := max (s+3+t) (2*t+1)
+    let k := min (5*(s+2)/9) ((s-3)/2 + (3*(s+2)^2-3)/(92*h))
+    (4*h+2*k+s)*2^s ≤ Fintype.card V + 1 := by
+  intro h k
+  have next : Level G (s+2) h := by
+    intro A ha
+    refine max_le (fresh_witnesses ht hn pos H A (by omega)) ?_
+    have b := witness_amplification ht hn pos H 1 A (by omega)
+    rw [pow_one] at b
+    omega
+  apply variance_bound ht (s := s) (k := k) (by omega) next (by dsimp [h]; omega) (by dsimp [k]; omega)
+  let q := (3*(s+2)^2-3)/(92*h)
+  have rem : 92*h*q ≤ 3*(s+2)^2-3 := Nat.mul_div_le _ _
+  have cut : 2*k+5 ≤ s+2+2*q := by
+    have : k ≤ (s-3)/2+q := min_le_right _ _
+    omega
+  have sq : 1 ≤ (s+2)^2 := by nlinarith
+  have r : 92*h*q+3 ≤ 3*(s+2)^2 := by omega
+  linarith [Nat.mul_le_mul_left (46*h) cut]
+
+/-- A finite lower bound with leading coefficient 279/368. -/
 theorem variance_f (s : ℕ) (hs : 4 ≤ s) :
-    (5*s+12+2*(19*s/36))*2^s - 1 ≤ f (s+3) := by
+    (5*s+16+2*((49*s-138)/92))*2^s - 1 ≤ f (s+3) := by
   obtain ⟨m,hm,hG⟩ := tournament_exists (s+3)
   refine le_csInf ⟨m,hm,hG⟩ ?_
   rintro l ⟨hl,G,ht,hS⟩
@@ -163,14 +187,15 @@ theorem variance_f (s : ℕ) (hs : 4 ≤ s) :
   have next : Level G (s+2) (s+4) := by
     intro A ha
     exact fresh_witnesses ht hn (by decide : 0 < 1) (one hS) A (by omega)
-  let k := 19*s/36-2
-  have budget : 18*(s+4)*(2*k+5)+1 ≤ (s+2)^2+18*(s+4)*(s+2) := by
-    have b : 36*k+72 ≤ 19*s := by dsimp [k]; omega
+  let k := (49*s-138)/92
+  have budget : 46*(s+4)*(2*k+5)+3 ≤ 3*(s+2)^2+46*(s+4)*(s+2) := by
+    have b : 92*k+138 ≤ 49*s := by dsimp [k]; omega
     nlinarith [Nat.mul_le_mul_left (s+4) b]
-  have b := variance_bound ht (by omega) next (by omega) (by dsimp [k]; omega : k ≤ s+2) budget
-  rw [Fintype.card_fin, show 4*(s+4)+2*k+s = 5*s+12+2*(19*s/36) by dsimp [k]; omega] at b
+  have b := variance_bound ht (by omega) next (by omega) (by dsimp [k]; omega : 9*k ≤ 5*(s+2)) budget
+  rw [Fintype.card_fin, show 4*(s+4)+2*k+s = 5*s+16+2*((49*s-138)/92) by dsimp [k]; omega] at b
   exact Nat.sub_le_of_le_add b
 
 end Erdos902
+#print axioms Erdos902.variance_multiple
 #print axioms Erdos902.variance_bound
 #print axioms Erdos902.variance_f
