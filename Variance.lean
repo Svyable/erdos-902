@@ -120,7 +120,7 @@ theorem variance_small (ht : G.IsTournament) {s h k : ℕ}
     rw [eq] at row
     have b : (p-j)*c (j+1) ≤ (p-j-h)*d j := by
       by_cases z : j = 0
-      · subst j
+      · rw [z] at hu row ⊢
         have allR : (witnesses G U \ A) ∩ witnesses G A = R := by
           rw [card_eq_zero.mp hu]
           refine Subset.antisymm inter_subset_right ?_

@@ -80,7 +80,54 @@ theorem iterated_f (s : ℕ) (hs : 10 ≤ s) :
   rw [Fintype.card_fin] at z
   exact Nat.sub_le_of_le_add z
 
+open Filter
+
+/-- The precise input from page 2 of Patel's note. Only minimizing tournaments
+with order at most n 2^n matter. We round down strictly below 197.00990. -/
+def EighthProfile (n : ℕ) : Prop :=
+  f n ≤ n*2^n → ∀ G : Digraph (Fin (f n)), G.IsTournament → HasPropertyS G n →
+    Level G (n-8) (19700989*n/100000)
+
+/-- Finite transfer. No assumption is made about the order beyond the
+guard in EighthProfile. The rational conclusion exceeds 1975099/2560000. -/
+theorem transfer_f (n : ℕ) (hn : 400000010 ≤ n) (profile : EighthProfile n) :
+    7715233*n*2^n ≤ 10000000*f n := by
+  by_cases cap : f n ≤ n*2^n
+  · have mem : n ≤ f n ∧ ∃ G : Digraph (Fin (f n)), G.IsTournament ∧ HasPropertyS G n := by
+      unfold f
+      exact Nat.sInf_mem (tournament_exists n)
+    obtain ⟨size,G,ht,hS⟩ := mem
+    have H := profile cap G ht hS
+    obtain ⟨s,rfl⟩ : ∃ s, n = s+10 := ⟨n-10, by omega⟩
+    have L : Level G (s+2) (19700989*s/100000) := by
+      intro A ha
+      exact le_trans (by omega : 19700989*s/100000 ≤ 19700989*(s+10)/100000)
+        (H A (by omega))
+    have z := after_eight ht (by omega) (by rw [Fintype.card_fin]; omega) L
+    rw [Fintype.card_fin] at z
+    have scale : 7715233*(s+10)*1024 + 10000000 ≤
+        10000000*(79003988*s/100000-12) := by omega
+    have r := Nat.mul_le_mul_right (2^s) scale
+    rw [Nat.add_mul, Nat.mul_assoc 10000000] at r
+    have pos : 0 < 2^s := by positivity
+    rw [show 2^(s+10) = 1024*2^s by ring, ← Nat.mul_assoc]
+    omega
+  · rw [Nat.mul_assoc]
+    omega
+
+theorem eventual_transfer (profile : ∀ᶠ n in atTop, EighthProfile n) :
+    ∀ᶠ n : ℕ in atTop, (7715233/10000000 : ℝ) * n * 2^n ≤ (f n : ℝ) := by
+  filter_upwards [profile, eventually_ge_atTop 400000010] with n p hn
+  have z : (7715233 : ℝ)*n*2^n ≤ 10000000*(f n : ℝ) := by
+    exact_mod_cast transfer_f n hn p
+  linarith
+
+theorem strict_gain : (1975099 : ℝ)/2560000 < 7715233/10000000 := by norm_num
+
 end Erdos902
 #print axioms Erdos902.three_levels
 #print axioms Erdos902.after_eight
 #print axioms Erdos902.iterated_f
+#print axioms Erdos902.transfer_f
+#print axioms Erdos902.eventual_transfer
+#print axioms Erdos902.strict_gain
