@@ -62,9 +62,9 @@ private lemma chord {b d y P : ℝ} (hb : 1 < b) (by' : b ≤ y) (yd : y ≤ d)
   · linarith only [r,high,mul_le_mul_of_nonneg_right h (sub_nonneg.mpr yd)]
 
 set_option maxHeartbeats 1200000 in
-private lemma interpolate {a b c d v r s L y : ℝ} (hb : 1 < b)
-    (by' : b ≤ y) (yd : y ≤ d) (hp : 0 ≤ weight a r)
-    (l : cost a b c v r s L b < lineG a b c v b)
+lemma interpolate {a b c d v r s L y lft : ℝ} (hb : 1 < lft)
+    (by' : lft ≤ y) (yd : y ≤ d) (hp : 0 ≤ weight a r)
+    (l : cost a b c v r s L lft < lineG a b c v lft)
     (h : cost a b c v r s L d < lineG a b c v d) :
     cost a b c v r s L y < lineG a b c v y := by
   let B := weight a r*slopeF (v-c)-weight (a-b) s*slopeF (a-v)-(b-c)/(a-v)^2
@@ -73,31 +73,33 @@ private lemma interpolate {a b c d v r s L y : ℝ} (hb : 1 < b)
       B*w+C-weight a r*F w := by
     unfold C B cost lineG
     ring
-  have m := chord hb by' yd hp B C (by linarith only [l,eq b]) (by linarith only [h,eq d])
+  have m := chord hb by' yd hp B C (by linarith only [l,eq lft]) (by linarith only [h,eq d])
   linarith only [m,eq y]
 
+/-- The radii may depend on the first pool size y. -/
+def RadiusAt (a b c v ε y : ℝ) : Prop :=
+  ∃ r s : ℝ, 0 < r ∧ 0 < s ∧ a ≤ weight a r ∧
+    cost a b c v r s (log 2+ε) y < lineG a b c v y
+
 set_option maxHeartbeats 1600000 in
-theorem odd_cut {a b c d v r s ε : ℝ}
+theorem piecewise_cut {a b c d v ε : ℝ}
     (hb : 1 < b) (bd : b ≤ d) (dc : 1 < v-c) (av : 1 < a-v)
     (da : 1 < a-d) (hc : 0 ≤ c) (cb : c ≤ b) (test : c*a ≤ b*b)
-    (hr : 0 < r) (hs : 0 < s) (he : 0 < ε) (slope : a ≤ weight a r)
     (cap : log 2 + ε < F a - F (a-d))
-    (lo : cost a b c v r s (log 2+ε) b < lineG a b c v b)
-    (hi : cost a b c v r s (log 2+ε) d < lineG a b c v d) : Excludes a b c := by
-  refine ⟨ε,he,?_⟩
+    (pieces : ∀ y, b ≤ y → y ≤ d → RadiusAt a b c v ε y) : FixedCut a b c ε := by
   intro x y z t L xa by' bz ct _ _ _ yt xy small ok
   have px : 0 < x := by linarith
   have pa := px.trans_le xa
+  have B : 0 ≤ L - F x + F (x-y) := ok.2.1
+  have bound : y ≤ d := by
+    by_contra! h
+    linarith only [cap,B,small,loss_endpoint xy h.le (by linarith : 0 ≤ d) xa]
+  obtain ⟨r,s,hr,hs,slope,upper⟩ := pieces y by' bound
   have P := pa.le.trans slope
   have Q : 0 ≤ weight (a-b) s := by
     have p : 0 < a-b := by linarith
     exact div_nonneg (by linarith : 0 ≤ a-b-1) (by positivity)
   have A : 0 ≤ L - F y + F (y-t) := ok.1
-  have B : 0 ≤ L - F x + F (x-y) := ok.2.1
-  have bound : y ≤ d := by
-    by_contra! h
-    linarith only [cap,B,small,loss_endpoint xy h.le (by linarith : 0 ≤ d) xa]
-  have upper := interpolate hb by' bound P lo hi
   have lower := below xa by' bz ct xy (by linarith) cb test (by linarith : v < a)
   have l := radius_bound px xa hr A
   have m := radius_bound (by linarith : 0 < x-y) (by linarith : x-y ≤ a-b) hs B
@@ -120,6 +122,18 @@ theorem odd_cut {a b c d v r s ε : ℝ}
   unfold cost at upper
   unfold F at *
   linarith only [upper,lower,l,m,pressure,vbound,payment,ub]
+
+set_option maxHeartbeats 1600000 in
+theorem odd_cut {a b c d v r s ε : ℝ}
+    (hb : 1 < b) (bd : b ≤ d) (dc : 1 < v-c) (av : 1 < a-v)
+    (da : 1 < a-d) (hc : 0 ≤ c) (cb : c ≤ b) (test : c*a ≤ b*b)
+    (hr : 0 < r) (hs : 0 < s) (he : 0 < ε) (slope : a ≤ weight a r)
+    (cap : log 2 + ε < F a - F (a-d))
+    (lo : cost a b c v r s (log 2+ε) b < lineG a b c v b)
+    (hi : cost a b c v r s (log 2+ε) d < lineG a b c v d) : Excludes a b c := by
+  refine ⟨ε,he,piecewise_cut hb bd dc av da hc cb test cap ?_⟩
+  intro y by' yd
+  exact ⟨r,s,hr,hs,slope,interpolate hb by' yd (by linarith : 0 ≤ weight a r) lo hi⟩
 
 end
 end Erdos902
