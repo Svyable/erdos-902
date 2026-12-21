@@ -16,7 +16,7 @@ def Compatible (x y z t L : ℝ) : Prop :=
   let A := L - ent y 1 + ent (y-t) 1
   let B := L - ent x 1 + ent (x-y) 1
   0 ≤ A ∧ 0 ≤ B ∧ ∀ a b : ℝ, 0 < a → 0 < b →
-    z/x - (z-t)/(x-y) ≤ ((x-1)*A/(2*x) + a^2)/(2*a) +
+    (z-t)/(x-y) - z/x ≤ ((x-1)*A/(2*x) + a^2)/(2*a) +
       ((x-y-1)*B/(2*(x-y)) + b^2)/(2*b)
 
 theorem compatible_of_counts {x y z t u L : ℝ}
@@ -34,10 +34,10 @@ theorem compatible_of_counts {x y z t u L : ℝ}
     (by linarith only [two] : ent (x-y) 1 - ent (z-t) u - ent (x-y-(z-t)) (1-u) ≤
       L - ent x 1 + ent (x-y) 1)
   simp only [one_mul] at p q
-  rw [show (u-z/x)^2 = (z/x-u)^2 by ring] at p
+  rw [show (u-(z-t)/(x-y))^2 = ((z-t)/(x-y)-u)^2 by ring] at q
   refine ⟨l,r,?_⟩
   intro a b ha hb
-  exact le_trans (le_of_eq (by ring : z/x-(z-t)/(x-y) = (z/x-u)+(u-(z-t)/(x-y))))
+  exact le_trans (le_of_eq (by ring : (z-t)/(x-y)-z/x = (u-z/x)+((z-t)/(x-y)-u)))
     (add_le_add (linearize (by linarith : 0 < x) ha p) (linearize (by linarith : 0 < x-y) hb q))
 
 private lemma norm_ent {n : ℝ} (hn : 0 < n) (x y : ℝ) :
