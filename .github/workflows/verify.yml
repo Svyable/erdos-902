@@ -24,8 +24,13 @@ jobs:
       - name: Axiom audit (standard axioms only)
         run: |
           lake env lean Solution.lean > /tmp/axioms.txt 2>&1
-          lake env lean Szekeres.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean -o .lake/build/lib/lean/Szekeres.olean Szekeres.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean -o .lake/build/lib/lean/Pool.olean Pool.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean Rounded.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean Paired.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
           lake env lean Capacity.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          lake env lean Blowup.lean >> /tmp/axioms.txt 2>&1 || { cat /tmp/axioms.txt; exit 1; }
+          python3 -O scripts/check-pairs.py
           python3 -O scripts/check-capacity.py
           cat /tmp/axioms.txt
           python3 - <<'PY'
@@ -36,12 +41,13 @@ jobs:
                          "tournament_exists", "erdos_902.variants.erdos_lower",
                          "fresh_witnesses", "szekeres_multiplicity", "szekeres_finite",
                          "erdos_902.variants.szekeres_lower", "nineteen_mem",
-                         "erdos_902.variants.szekeres_f_three", "witness_capacity"):
+                         "erdos_902.variants.szekeres_f_three", "witness_capacity",
+                         "multiplicity_construction", "multi_7_5", "paired_bound", "multiplicity_bound", "paired_f", "extension_count", "unconditional", *(f"lower_{n}" for n in range(5,14))):
               name = "Erdos902." + suffix
               if name not in reports:
                   raise SystemExit("Missing report for " + name)
               extra = set(map(str.strip, reports[name].split(","))) - {"propext","Classical.choice","Quot.sound"}
               if extra:
                   raise SystemExit(f"{name} has unexpected axioms {extra}")
-          print("All twelve declarations passed")
+          print("All 28 declarations passed")
           PY
