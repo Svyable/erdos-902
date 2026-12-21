@@ -9,7 +9,7 @@ namespace Erdos902
 open Finset
 open scoped Classical
 
-private lemma fibers {α β : Type*} (E : Finset α) (f : α → β) {a b : ℕ}
+private lemma fibers {α β : Type*} [DecidableEq β] (E : Finset α) (f : α → β) {a b : ℕ}
     (sizes : (E.image f).card ≤ a)
     (row : ∀ x ∈ E, (E.filter fun y => f y = f x).card ≤ b) :
     E.card ≤ a*b := by
@@ -35,6 +35,7 @@ private lemma split_count (E : Finset (Finset V)) (R Q : Finset V) (n u : ℕ)
       refine ⟨mem_powersetCard.mpr ⟨inter_subset_right,he⟩,
         mem_powersetCard.mpr ⟨fun x hx => mem_sdiff.mpr
           ⟨hu (mem_sdiff.mp hx).1,(mem_sdiff.mp hx).2⟩,?_⟩⟩
+      change (U \ Q).card = n-u
       have := card_sdiff_add_card_inter U Q
       omega
     · intro U _ W _ h
@@ -140,7 +141,7 @@ theorem simultaneous_counts (R : Finset V) (H : Finset V → Finset V)
         exact ⟨fun a => ⟨a.1,a.2.1⟩,fun a => ⟨a.1,a.2,(mem_sdiff.mp (W.avoid a.1)).2⟩⟩
       rw [same,W.marked]
 
-private lemma select_class {α β : Type*} (S : Finset α) (T : Finset β)
+private lemma select_class {α β : Type*} [DecidableEq β] (S : Finset α) (T : Finset β)
     (f : α → β) (ht : T.Nonempty) (h : ∀ x ∈ S, f x ∈ T) :
     ∃ y, S.card ≤ T.card * (S.filter fun x => f x = y).card := by
   obtain ⟨y,_,hy⟩ := exists_max_image T (fun y => (S.filter fun x => f x = y).card) ht
@@ -151,9 +152,10 @@ private lemma select_class {α β : Type*} (S : Finset α) (T : Finset β)
 set_option maxHeartbeats 1200000 in
 /-- Select a common class for both counts with polynomial loss. -/
 theorem select_overlap (R : Finset V) (H : Finset V → Finset V) (n : ℕ)
-    (pool : ∀ U ⊆ R, U.card = n → H U ⊆ R ∧ U ⊆ R \ H U) :
+    (pool : ∀ U ⊆ R, U.card = n → H U ⊆ R ∧ U ⊆ R \ H U)
+    (hn : n ≤ R.card) (minsize : ∀ U ⊆ R, U.card = n → n ≤ (H U).card) :
     ∃ y z t u (E : Finset (Finset V × Finset V)),
-      R.card.choose n * y.choose n ≤ (R.card+1)^4 * E.card ∧
+      n ≤ y ∧ R.card.choose n * y.choose n ≤ (R.card+1)^4 * E.card ∧
       ∀ p ∈ E, OverlapRow R H n y z t u p := by
   let T := range (R.card+1)
   have ht : T.Nonempty := ⟨0,mem_range.mpr (by omega)⟩
@@ -195,7 +197,18 @@ theorem select_overlap (R : Finset V) (H : Finset V → Finset V) (n : ℕ)
       ⟨small (inter_subset_right.trans q),small (inter_subset_right.trans q)⟩⟩
   obtain ⟨⟨z,t,u⟩,hz⟩ := select_class D _ label (ht.product (ht.product ht)) maps
   let E := D.filter fun p => label p = (z,t,u)
-  refine ⟨y,z,t,u,E,?_,?_⟩
+  refine ⟨y,z,t,u,E,?_,?_,?_⟩
+  · rw [card_powersetCard] at hy
+    have pos : 0 < S.card := by
+      have h := (Nat.choose_pos hn).trans_le hy
+      change 0 < T.card * S.card at h
+      by_contra! he
+      rw [show S.card = 0 by omega,mul_zero] at h
+      omega
+    obtain ⟨U,hU⟩ := card_pos.mp pos
+    obtain ⟨hu,e⟩ := mem_filter.mp hU
+    rw [← e]
+    exact minsize U (mem_powersetCard.mp hu).1 (mem_powersetCard.mp hu).2
   · rw [card_powersetCard] at hy
     rw [card_product,card_product] at hz
     change D.card ≤ T.card * (T.card*T.card) * E.card at hz
@@ -215,6 +228,92 @@ theorem select_overlap (R : Finset V) (H : Finset V → Finset V) (n : ℕ)
     exact ⟨sub,hP,hQ,av,fun x hx => mem_sdiff.mpr ⟨hv hx,(mem_sdiff.mp (aw hx)).2⟩,
       sz,hn,hy',he.1,he.2.1,he.2.2⟩
 
+set_option maxHeartbeats 1600000 in
+/-- Simultaneous finite bounds using actual common predecessors. The
+intersection t and marked count u are shared by both inequalities. -/
+theorem tournament_overlap [Fintype V] {G : Digraph V} (ht : G.IsTournament)
+    {n b c : ℕ} (hn : 0 < n) (prop : HasPropertyS G n) (S : Finset V)
+    (hr : n ≤ (witnesses G S).card) (hb : n ≤ b)
+    (B : Level G (S.card+1) b) (C : Level G (S.card+2) c) :
+    let r := (witnesses G S).card
+    ∃ y z t u w : ℕ, b ≤ y ∧ b ≤ z ∧ c ≤ t ∧ 0 < w ∧
+      r.choose n * y.choose n ≤ (r+1)^4 * w ∧
+      w ≤ Fintype.card V * ((z.choose u * (r-z).choose (n-u)) * (y-t).choose n) ∧
+      w ≤ Fintype.card V * (y.choose n * ((z-t).choose u * (r-y-(z-t)).choose (n-u))) := by
+  intro Rsize
+  let R := witnesses G S
+  obtain ⟨v,_⟩ := card_pos.mp (hn.trans_le hr)
+  have pick (U : Finset V) : ∃ a : V, U.card = n → ∀ x ∈ U, G.Adj a x := by
+    by_cases e : U.card = n
+    · obtain ⟨a,_,ha⟩ := prop U e
+      exact ⟨a,fun _ => ha⟩
+    exact ⟨v,fun h => False.elim (e h)⟩
+  choose a ha using pick
+  let K (x : V) := witnesses G (insert x S)
+  let H (U : Finset V) := K (a U)
+  have out (U : Finset V) (sub : U ⊆ R) (sz : U.card = n) : a U ∉ S := by
+    obtain ⟨x,hx⟩ := card_pos.mp (by omega : 0 < U.card)
+    intro h
+    have e := (mem_filter.mp (sub hx)).2 _ h
+    have ne : x ≠ a U := by
+      intro he
+      rw [← he] at e
+      exact ht.1 _ e
+    exact (ht.2 _ _ ne).mp e (ha U sz x hx)
+  have big (U : Finset V) (sub : U ⊆ R) (sz : U.card = n) : b ≤ (H U).card :=
+    B _ (card_insert_of_notMem (out U sub sz))
+  have pool (U : Finset V) (sub : U ⊆ R) (sz : U.card = n) :
+      H U ⊆ R ∧ U ⊆ R \ H U := by
+    constructor
+    · intro x hx
+      exact mem_filter.mpr ⟨mem_univ _,fun i hi =>
+        (mem_filter.mp hx).2 i (mem_insert_of_mem hi)⟩
+    · intro x hx
+      refine mem_sdiff.mpr ⟨sub hx,fun h => ?_⟩
+      have ne : a U ≠ x := by
+        intro e
+        have w := ha U sz x hx
+        rw [e] at w
+        exact ht.1 _ w
+      exact (ht.2 _ _ ne).mp (ha U sz x hx) ((mem_filter.mp h).2 _ (mem_insert_self _ _))
+  obtain ⟨y,z,t,u,E,hy,low,rows⟩ := select_overlap R H n pool hr
+    (fun U sub sz => hb.trans (big U sub sz))
+  have pos : 0 < E.card := by
+    have h := (Nat.mul_pos (Nat.choose_pos hr) (Nat.choose_pos hy)).trans_le low
+    by_contra! he
+    rw [show E.card = 0 by omega, mul_zero] at h
+    omega
+  obtain ⟨⟨U,W⟩,mem⟩ := card_pos.mp pos
+  have p := rows _ mem
+  have sub : W ⊆ R := fun x hx => p.first (mem_sdiff.mp (p.right hx)).1
+  have diff : a W ≠ a U := by
+    obtain ⟨x,hx⟩ := card_pos.mp (hn.trans_eq p.sizeV.symm)
+    obtain ⟨yes,no⟩ := mem_sdiff.mp (p.right hx)
+    intro e
+    apply no
+    change x ∈ K (a W)
+    rw [e]
+    exact yes
+  have two := C (insert (a W) (insert (a U) S)) (by
+    rw [card_insert_of_notMem (show a W ∉ insert (a U) S by
+      simp [diff,out W sub p.sizeV]),card_insert_of_notMem (out U p.left p.sizeU)])
+  have both : witnesses G (insert (a W) (insert (a U) S)) ⊆ H U ∩ H W := by
+    intro x hx
+    have h := (mem_filter.mp hx).2
+    exact mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _,fun i hi => h i (mem_insert_of_mem hi)⟩,
+      mem_filter.mpr ⟨mem_univ _,fun i hi => h i (insert_subset_insert (subset_insert _ _) hi)⟩⟩
+  have cap (f : Finset V × Finset V → Finset V) :
+      (E.image fun p => H (f p)).card ≤ Fintype.card V := by
+    have sub' : (E.image fun p => H (f p)) ⊆ univ.image K := by
+      intro x hx
+      obtain ⟨q,_,rfl⟩ := mem_image.mp hx
+      exact mem_image.mpr ⟨a (f q),mem_univ _,rfl⟩
+    exact (card_le_card sub').trans (card_image_le.trans (card_le_univ _))
+  exact ⟨y,z,t,u,E.card,(big U p.left p.sizeU).trans_eq p.sizeP,
+    (big W sub p.sizeV).trans_eq p.sizeQ,(two.trans (card_le_card both)).trans_eq p.both,
+    pos,low,simultaneous_counts R H E rows (cap Prod.fst) (cap Prod.snd)⟩
+
 end Erdos902
 #print axioms Erdos902.simultaneous_counts
 #print axioms Erdos902.select_overlap
+#print axioms Erdos902.tournament_overlap
