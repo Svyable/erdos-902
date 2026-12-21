@@ -10,7 +10,7 @@ set_option maxRecDepth 14000
 set_option maxHeartbeats 15000000
 
 theorem direct4 : FixedCut 11.839542316 5.664255 2.56218338 0.0000000001 := by
-  apply ordinary_direct (by norm_num)
+  apply ordinary_fixed (by norm_num)
   apply cap_check 6 <;> norm_num [major,hiLog,loLog,series]
 
 private theorem dualPiece5_0 : ∀ y : ℝ, 11.839542316 ≤ y → y ≤ 11.840939955 →
@@ -21,13 +21,13 @@ private theorem dualPiece5_0 : ∀ y : ℝ, 11.839542316 ≤ y → y ≤ 11.8409
   · apply end_check 5 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
 
 theorem direct5 : FixedCut 24.187157911 11.839542316 5.664255 0.0000000001 := by
-  apply dualPiecewise_cut (d := 11.840939955) (v := 11.840264359)
+  apply piecewise_cut (d := 11.840939955) (v := 11.840264359)
   all_goals try solve | norm_num
   · apply cap_check 5 <;> norm_num [major,hiLog,loLog,series]
   · exact dualPiece5_0
 
 theorem direct6 : FixedCut 48.876899809 24.187157911 11.839542316 0.0000000001 := by
-  apply ordinary_direct (by norm_num)
+  apply ordinary_fixed (by norm_num)
   apply cap_check 4 <;> norm_num [major,hiLog,loLog,series]
 
 private theorem dualPiece7_0 : ∀ y : ℝ, 48.876899809 ≤ y → y ≤ 48.877224023 →
@@ -38,13 +38,13 @@ private theorem dualPiece7_0 : ∀ y : ℝ, 48.876899809 ≤ y → y ≤ 48.8772
   · apply end_check 4 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
 
 theorem direct7 : FixedCut 98.255726705 48.876899809 24.187157911 0.0000000001 := by
-  apply dualPiecewise_cut (d := 48.877224023) (v := 48.877063177)
+  apply piecewise_cut (d := 48.877224023) (v := 48.877063177)
   all_goals try solve | norm_num
   · apply cap_check 4 <;> norm_num [major,hiLog,loLog,series]
   · exact dualPiece7_0
 
 theorem direct8 : FixedCut 197.012089481 98.255726705 48.876899809 0.0000000001 := by
-  apply ordinary_direct (by norm_num)
+  apply ordinary_fixed (by norm_num)
   apply cap_check 3 <;> norm_num [major,hiLog,loLog,series]
 
 private theorem dualPiece9_0 : ∀ y : ℝ, 197.012089481 ≤ y → y ≤ 197.012169109 →
@@ -55,13 +55,13 @@ private theorem dualPiece9_0 : ∀ y : ℝ, 197.012089481 ≤ y → y ≤ 197.01
   · apply end_check 3 <;> norm_num [weight,lineG,major,hiLog,loLog,series]
 
 theorem direct9 : FixedCut 394.524655338 197.012089481 98.255726705 0.0000000001 := by
-  apply dualPiecewise_cut (d := 197.012169109) (v := 197.012129394)
+  apply piecewise_cut (d := 197.012169109) (v := 197.012129394)
   all_goals try solve | norm_num
   · apply cap_check 3 <;> norm_num [major,hiLog,loLog,series]
   · exact dualPiece9_0
 
 theorem direct10 : FixedCut 789.549468999 394.524655338 197.012089481 0.0000000001 := by
-  apply ordinary_direct (by norm_num)
+  apply ordinary_fixed (by norm_num)
   apply cap_check 3 <;> norm_num [major,hiLog,loLog,series]
 
 theorem dual_levels {n : ℕ} (large : 5000000000000 ≤ n) : AtLevel n 10 789.549468999 := by

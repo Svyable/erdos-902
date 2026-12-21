@@ -62,7 +62,7 @@ private lemma normalize {r n y z t u L : ℝ} (hn : 0 < n)
   have f := div_le_div_of_nonneg_right huz hn.le
   have g := div_le_div_of_nonneg_right hnt hn.le
   simp only [add_div, norm_ent hn, sub_div, div_self hn.ne'] at p q s f g
-  refine ⟨?_,u/n,div_nonneg hu hn.le,f,g,s,p,q⟩
+  refine ⟨?_,u/n,div_nonneg hu hn.le,(div_le_one hn).mpr hun,f,s,p,q⟩
   exact compatible_of_counts (div_nonneg hy hn.le) (div_nonneg ht hn.le) g
     (div_nonneg hu hn.le) ((div_le_one hn).mpr hun) f s p q
 
